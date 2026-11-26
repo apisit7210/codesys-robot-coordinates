@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Step Viewer — CODESYS เลื่อนและหมุนแกนทีละ Step</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--fg:#1f1e1c;--mut:#66655f;--bd:#e3e1d9;--bd2:#cfcdc4;--acc:#185FA5;--accbg:#E6F1FB;--accfg:#0C447C;--danger:#A32D2D;--ok:#3B6D11;--okbg:#EAF3DE;--warnbg:#FAEEDA;--warnfg:#633806;--canvas:#eeece5;--code:#f1efe8;--fx:#E24B4A;--fy:#3B9B3B;--fz:#378ADD}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:15px;line-height:1.6}
+header{padding:12px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header h1{font-size:19px;font-weight:600;margin:0}
+.sub{font-size:13px;color:var(--mut)}
+select,input[type=number],input[type=text]{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd2);border-radius:8px;padding:5px 7px}
+input[type=number]{width:100%;min-width:0;font-family:'IBM Plex Mono',monospace}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd2);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button.on{background:var(--accbg);color:var(--accfg);border-color:var(--acc)}
+button.sm{padding:3px 9px;font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding:16px 18px 40px;max-width:1900px;margin:0 auto}
+body.wide main{grid-template-columns:minmax(0,1fr)}body.wide #side{display:none}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:12px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
+.viewer{position:sticky;top:10px;align-self:start}@media (max-width:900px){.viewer{position:static}}
+#cvwrap{border-radius:12px;background:var(--canvas);overflow:hidden;touch-action:none;cursor:grab}
+#cv{display:block;width:100%}
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.tb label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px}
+.player{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}
+.player button{min-width:44px;font-size:15px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.dots button{font-size:12px;padding:2px 8px;border-radius:99px}
+.stepbox{border:1px solid var(--acc);border-radius:12px;padding:12px 14px;background:var(--card);margin-top:6px}
+.stepbox h3{margin:0 0 4px;font-size:16px;font-weight:600}
+.stepbox p{margin:4px 0}
+.mono{font-family:'IBM Plex Mono',monospace}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+h2{font-size:17px;font-weight:600;margin:4px 0 8px}
+h3{font-size:15px;font-weight:600;margin:16px 0 6px}
+table.ft{width:100%;border-collapse:collapse;font-size:13px}
+table.ft th{font-weight:500;color:var(--mut);text-align:left;padding:4px 3px;border-bottom:1px solid var(--bd);font-size:12px}
+table.ft td{padding:3px 3px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.frow-sel{background:var(--accbg)}
+.g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+@media (max-width:560px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fld{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut)}
+.fbox{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:8px 0}
+.fbox.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.fhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.fhead b{font-size:15px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+pre.code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;line-height:1.5;background:var(--code);border-radius:10px;padding:10px 12px;white-space:pre-wrap;margin:8px 0}
+.note{background:var(--warnbg);color:var(--warnfg);border-radius:10px;padding:9px 12px;font-size:13px;margin:10px 0}
+.res{background:var(--okbg);border-radius:10px;padding:9px 12px;font-size:13.5px;margin:8px 0}
+.axmap{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.axmap td{padding:3px 6px;border-bottom:1px solid var(--bd)}
+.rhbtn{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+details.sec{border:1px solid var(--bd);border-radius:12px;padding:4px 12px;margin:8px 0}
+details.sec>summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none}
+details.sec>summary::before{content:'▸ ';color:var(--mut)}details.sec[open]>summary::before{content:'▾ '}
+code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:var(--code);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Frame Step Viewer</h1><div class="sub">ดูทีละ Step ว่าแกนพิกัดใหม่ <b>เลื่อน X, Y, Z</b> แล้ว <b>หมุน A, B, C</b> อย่างไร พร้อมกฎมือขวาบอกทิศบวก/ลบ</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">
+    <label>ลำดับมุม A,B,C <select id="conv"><option value="ZYZ">Z-Y'-Z'' · A รอบ Z, B รอบ Y', C รอบ Z'' (MC_COORD_REF ของ CODESYS)</option><option value="XYZ">X-Y'-Z'' · A รอบ X, B รอบ Y', C รอบ Z'' (ไว้เทียบ)</option><option value="ZYX">Z-Y'-X'' · A รอบ Z, B รอบ Y', C รอบ X'' (ไว้เทียบ)</option></select></label>
+    <button class="sm" id="panelBtn">ซ่อนแผงขวา ▸</button>
+  </div>
+</header>
+<main>
+<section class="viewer"><div class="card" style="padding:10px">
+  <div id="cvwrap"><canvas id="cv"></canvas></div>
+  <div class="tb">
+    <button class="sm" data-view="iso">มุมเฉียง</button><button class="sm" data-view="top">มองบน</button><button class="sm" data-view="front">มองหน้า (จาก −Y)</button><button class="sm" data-view="side">มองข้าง (จาก +X)</button>
+    <button class="sm" id="zin" aria-label="ซูมเข้า">＋</button><button class="sm" id="zout" aria-label="ซูมออก">－</button><button class="sm" id="fitBtn">⤢ พอดีจอ</button><label><input type="checkbox" id="chkAuto" checked> ปรับกล้องอัตโนมัติ</label>
+    <label><input type="checkbox" id="chkGhost" checked> เงาของ step ก่อนหน้า</label>
+    <label><input type="checkbox" id="chkAll" checked> แสดงแกนอื่น</label>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">ดู Step ของแกน <select id="selFrame"></select> <span class="mut small" id="parentInfo"></span></div>
+  <div class="player">
+    <button id="bFirst" aria-label="เริ่มใหม่">⏮</button><button id="bPrev" aria-label="ก่อนหน้า">◀</button><button id="bNext" class="pri" aria-label="ถัดไป">▶</button><button id="bPlay">▶▶ เล่นทั้งหมด</button>
+    <label class="small mut">ความเร็ว <select id="spd"><option value="0.6">ช้า</option><option value="1" selected>ปกติ</option><option value="2">เร็ว</option></select></label>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="stepbox" id="stepBox"></div>
+</div></section>
+
+<section class="card" id="side">
+  <h2>แกนพิกัด</h2>
+  <p class="mut small">ใส่ตำแหน่งและมุมของแต่ละแกน <b>เทียบกับแกนแม่ (parent)</b> เช่น WCS เทียบ MCS, PCS เทียบ WCS หรือเลือก "ค่าใน FB" เพื่อใส่ตัวเลขแบบเดียวกับที่พิมพ์ใน <code>MC_SetCoordinateTransform</code> แล้วหน้านี้จะแปลงกลับเป็นตำแหน่งให้</p>
+  <div id="frames"></div>
+  <button class="sm" id="addFrame">＋ เพิ่มแกน</button>
+
+  <details class="sec" open><summary>กฎมือขวา: ทิศบวกและลบ</summary>
+    <div id="rhrSvg"></div>
+    <ul class="small" style="padding-left:18px">
+      <li><b>เลื่อน:</b> ค่าบวกเลื่อนไปทางหัวลูกศรของแกน ค่าลบเลื่อนไปทางตรงข้าม</li>
+      <li><b>หมุน:</b> ชี้นิ้วโป้งขวาไปทาง <b>+</b> ของแกนที่หมุนรอบ นิ้วที่เหลือที่งออยู่คือทิศ <b>หมุนบวก</b></li>
+      <li>มองจาก <b>ปลายลูกศร</b> ย้อนเข้าหาจุดศูนย์: ทวนเข็มนาฬิกา = <b>+</b>, ตามเข็มนาฬิกา = <b>−</b></li>
+      <li>หมุน +90° รอบ Z: X ไปอยู่ที่เดิมของ Y · หมุน +90° รอบ X: Y ไปอยู่ที่เดิมของ Z · หมุน +90° รอบ Y: Z ไปอยู่ที่เดิมของ X</li>
+      <li>+180° กับ −180° ได้ผลเหมือนกัน</li>
+    </ul>
+  </details>
+
+  <details class="sec" open><summary>A, B, C หมุนรอบแกนไหน</summary>
+    <p class="small">ใน CODESYS Robotics ค่า A, B, C ของ <code>MC_COORD_REF</code> เป็นมุม Euler แบบ <b>Z-Y'-Z''</b>: A หมุนรอบ <b>Z</b> → B หมุนรอบ <b>Y'</b> (Y หลังหมุน A) → C หมุนรอบ <b>Z''</b> (Z หลังหมุน B) เขียนเป็นเมทริกซ์ได้ R = Rz(A)·Ry(B)·Rz(C)</p>
+    <p class="small">ส่วนที่คุ้นกันว่า "A = รอบ X, B = รอบ Y, C = รอบ Z" มาจากชื่อแกนหมุนของเครื่อง CNC (G-code) ซึ่งเป็นคนละเรื่องกับการบอกทิศของ TCP ใน Robotics ลองเลือก X-Y'-Z'' ที่หัวหน้าแล้วกด Step เทียบดูได้</p>
+  </details>
+  <details class="sec"><summary>ทำไม "เลื่อนก่อน แล้วค่อยหมุน"</summary>
+    <p class="small">ตำแหน่ง X, Y, Z ของแกนใหม่ วัดตามแกนของแกนแม่ที่ยังไม่หมุน จึงเลื่อนไปที่ตำแหน่งก่อน แล้วค่อยหมุนแกนอยู่กับที่ ณ จุดนั้น การหมุนจะไม่ทำให้ origin ย้าย</p>
+    <p class="small">มุมแบบ Euler หมุนต่อกันทีละแกน และแต่ละครั้งหมุนรอบแกน <b>ใหม่</b> ที่ได้จากครั้งก่อน (Y' คือแกน Y หลังหมุน A, X'' หรือ Z'' คือแกนหลังหมุน B) ลำดับจึงสำคัญ ถ้าสลับลำดับจะได้ผลต่างกัน</p>
+  </details>
+
+  <h3>ค่าใน MC_SetCoordinateTransform</h3>
+  <div id="fbOut"></div>
+  <pre class="code" id="st"></pre>
+  <button class="sm" id="copySt">คัดลอกโค้ด</button>
+  <div class="note">ยืนยันแล้วใน CODESYS simulation (8 กรณี ตรง 0.000 mm): ค่าใน <code>CoordTransform</code> คือ<b>ตำแหน่งและทิศของ MCS หรือ PCS เมื่อมองจาก WCS</b> สูตร p<sub>WCS</sub> = R·p + t ตั้ง WCS ผ่าน <code>CoordSystem := MCS</code> จึงต้องใส่ inverse ของตำแหน่ง WCS ที่วัดจาก robot มุม A, B, C ใช้ Z-Y'-Z'' และถ้า B = 0 หรือ 180 CODESYS จะตั้ง C = 0</div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,R2D=180/Math.PI;
+const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vmul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],vlen=a=>Math.hypot(a[0],a[1],a[2]),vnorm=a=>vmul(a,1/vlen(a)),vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],vdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function mm(a,b){const r=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i][j]=a[i][0]*b[0][j]+a[i][1]*b[1][j]+a[i][2]*b[2][j];return r}
+const mt=a=>[[a[0][0],a[1][0],a[2][0]],[a[0][1],a[1][1],a[2][1]],[a[0][2],a[1][2],a[2][2]]];
+const mv=(a,v)=>[a[0][0]*v[0]+a[0][1]*v[1]+a[0][2]*v[2],a[1][0]*v[0]+a[1][1]*v[1]+a[1][2]*v[2],a[2][0]*v[0]+a[2][1]*v[1]+a[2][2]*v[2]];
+const I3=()=>[[1,0,0],[0,1,0],[0,0,1]];
+const Rx=t=>{const c=Math.cos(t),s=Math.sin(t);return[[1,0,0],[0,c,-s],[0,s,c]]};
+const Ry=t=>{const c=Math.cos(t),s=Math.sin(t);return[[c,0,s],[0,1,0],[-s,0,c]]};
+const Rz=t=>{const c=Math.cos(t),s=Math.sin(t);return[[c,-s,0],[s,c,0],[0,0,1]]};
+function Raxis(u,a){u=vnorm(u);const c=Math.cos(a),s=Math.sin(a),C=1-c,[x,y,z]=u;return[[c+x*x*C,x*y*C-z*s,x*z*C+y*s],[y*x*C+z*s,c+y*y*C,y*z*C-x*s],[z*x*C-y*s,z*y*C+x*s,c+z*z*C]]}
+const T=(R,t)=>({R,t}),Tid=()=>T(I3(),[0,0,0]);
+const tmul=(A,B)=>T(mm(A.R,B.R),vadd(mv(A.R,B.t),A.t));
+const tinv=A=>{const Rt=mt(A.R);return T(Rt,vmul(mv(Rt,A.t),-1))};
+const tapp=(A,p)=>vadd(mv(A.R,p),A.t);
+let CONV='ZYZ';
+const R1=a=>CONV==='XYZ'?Rx(a):Rz(a);
+const R3=a=>CONV==='ZYX'?Rx(a):Rz(a);
+const first=()=>CONV==='XYZ'?'X':'Z';
+const third=()=>CONV==='ZYX'?'X':'Z';
+const convName=()=>first()+"-Y'-"+third()+"''";
+function Rabc(A,B,C){return mm(mm(R1(A*D2R),Ry(B*D2R)),R3(C*D2R))}
+function fromPose(p){return T(Rabc(p.A,p.B,p.C),[p.X,p.Y,p.Z])}
+function toPose(Tr){const r=Tr.R;let A,B,C;const e=1e-7;
+ if(CONV==='ZYZ'){const sb=Math.hypot(r[0][2],r[1][2]);B=Math.atan2(sb,r[2][2]);if(sb>e){A=Math.atan2(r[1][2],r[0][2]);C=Math.atan2(r[2][1],-r[2][0])}else if(r[2][2]>0){C=0;A=Math.atan2(r[1][0],r[0][0])}else{C=0;A=Math.atan2(-r[0][1],r[1][1])}}
+ else if(CONV==='XYZ'){const s=r[0][2];if(Math.abs(s)<1-e){B=Math.asin(s);A=Math.atan2(-r[1][2],r[2][2]);C=Math.atan2(-r[0][1],r[0][0])}else{B=s>0?Math.PI/2:-Math.PI/2;C=0;A=Math.atan2(r[2][1],r[1][1])}}
+ else{const s=-r[2][0];if(Math.abs(s)<1-e){B=Math.asin(s);A=Math.atan2(r[1][0],r[0][0]);C=Math.atan2(r[2][1],r[2][2])}else if(s>0){B=Math.PI/2;A=0;C=Math.atan2(r[0][1],r[1][1])}else{B=-Math.PI/2;A=0;C=Math.atan2(-r[0][1],r[1][1])}}
+ const cl=x=>{x=x*R2D;if(Math.abs(x)<5e-7)x=0;if(x<=-179.9995)x+=360;return x};return{X:Tr.t[0],Y:Tr.t[1],Z:Tr.t[2],A:cl(A),B:cl(B),C:cl(C)}}
+/* CODESYS FB convention (verified in CODESYS simulation): value = pose of MCS/PCS seen from WCS, p_W = R*p + t */
+const fbPose=Ts=>toPose(Ts);
+const fromFB=P=>fromPose(P);
+const f1=x=>{const v=Math.round(x*10)/10;return(Object.is(v,-0)?0:v).toFixed(1)};
+const fr=x=>{const v=Math.round(x*100)/100;return Object.is(v,-0)?0:v};
+const sgn=v=>v>0?'+':(v<0?'−':'');
+
+/* ---------- frames ---------- */
+const COLS=['#5F5E5A','#185FA5','#D85A30','#1D9E75','#7F77DD','#D4537E','#BA7517'];
+const S={frames:[
+ {id:'MCS',parent:null,pose:{X:0,Y:0,Z:0,A:0,B:0,C:0},mode:'pose',show:true,col:COLS[0],fixed:true},
+ {id:'WCS',parent:'MCS',pose:{X:93.5,Y:-90.5,Z:187.2,A:0,B:180,C:90},mode:'pose',show:true,col:COLS[1]},
+ {id:'PCS_1',parent:'WCS',pose:{X:100,Y:50,Z:0,A:30,B:0,C:0},mode:'pose',show:false,col:COLS[2]},
+ {id:'PCS_2',parent:'WCS',pose:{X:-100,Y:80,Z:0,A:0,B:0,C:0},mode:'pose',show:false,col:COLS[3]}],
+ sel:'WCS',step:0,u:1,playing:false,auto:false,ghost:true,others:true,demo:null,chain:false,seq:[]};
+const isBuiltin=id=>['MCS','WCS','PCS_1','PCS_2'].includes(id);
+const F=id=>S.frames.find(f=>f.id===id);
+const fbKind=f=>{if(!f.parent)return null;if(!isBuiltin(f.id))return f.fbAs||'PCS_1';return f.id==='WCS'&&f.parent==='MCS'?'MCS':(/^PCS_[12]$/.test(f.id)&&f.parent==='WCS'?f.id:null)};
+/* local pose (relative to parent, standard) */
+function localT(f){if(!f.parent)return Tid();if(f.mode==='fb'){const k=fbKind(f);if(k==='MCS')return tinv(fromFB(f.pose));if(k)return fromFB(f.pose)}return fromPose(f.pose)}
+function localPose(f){return f.mode==='fb'?toPose(localT(f)):f.pose}
+function worldT(id){const f=F(id);if(!f||!f.parent)return Tid();return tmul(worldT(f.parent),localT(f))}
+
+/* ---------- steps ---------- */
+const STEPS=['start','rhr','tx','ty','tz','ra','rb','rc','end'];
+const SNAME={start:'เริ่ม',rhr:'กฎมือขวา',tx:'เลื่อน X',ty:'เลื่อน Y',tz:'เลื่อน Z',ra:'หมุน A',rb:'หมุน B',rc:'หมุน C',end:'สรุป'};
+function frac(k,kc,u){const i=STEPS.indexOf(k),c=STEPS.indexOf(kc);return c>i?1:(c===i?u:0)}
+const cur=()=>S.seq[S.step]||{fid:S.sel,k:'start'};
+function chainOrder(){const out=[];const want=f=>f.show||S.frames.some(c=>c.parent===f.id&&want(c));const walk=id=>{S.frames.filter(f=>f.parent===id).forEach(f=>{if(want(f)){out.push(f.id);walk(f.id)}})};walk('MCS');return out}
+function buildSeq(){if(S.chain){const o=chainOrder();S.order=o;S.seq=[];o.forEach((fid,i)=>{S.seq.push({fid,k:'start'});if(i===0)S.seq.push({fid,k:'rhr'});['tx','ty','tz','ra','rb','rc','end'].forEach(k=>S.seq.push({fid,k}))});if(!S.seq.length){S.chain=false}}
+ if(!S.chain){S.order=null;S.seq=STEPS.map(k=>({fid:S.sel,k}))}}
+function doneSet(){const set=new Set(['MCS']);if(!S.order)return set;const ci=S.order.indexOf(cur().fid);S.order.forEach((id,i)=>{if(i<ci)set.add(id)});return set}
+function partialLocal(s,u){const P=localPose(F(S.sel));const ease=u*u*(3-2*u);
+ const t=[P.X*frac('tx',s,ease),P.Y*frac('ty',s,ease),P.Z*frac('tz',s,ease)];
+ const R=Rabc(P.A*frac('ra',s,ease),P.B*frac('rb',s,ease),P.C*frac('rc',s,ease));return T(R,t)}
+function stepAxis(k){const P=localPose(F(S.sel));const e1=first()==='X'?[1,0,0]:[0,0,1];if(k==='ra')return{ax:e1,name:first(),val:P.A,L:'A'};if(k==='rb')return{ax:mv(R1(P.A*D2R),[0,1,0]),name:"Y'",val:P.B,L:'B'};
+ const Rb=mm(R1(P.A*D2R),Ry(P.B*D2R));return{ax:mv(Rb,third()==='Z'?[0,0,1]:[1,0,0]),name:third()+"''",val:P.C,L:'C'}}
+
+/* ---------- 3D ---------- */
+const cv=$('cv'),g=cv.getContext('2d'),wrapEl=$('cvwrap');let W=600,H=420;const DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){W=wrapEl.clientWidth||600;const wide=document.body.classList.contains('wide');H=Math.round(Math.max(300,Math.min(wide?Math.max(460,innerHeight-300):460,W*0.62)));cv.width=W*DPR;cv.height=H*DPR;cv.style.height=H+'px';g.setTransform(DPR,0,0,DPR,0,0)}
+resize();try{new ResizeObserver(resize).observe(wrapEl)}catch(e){addEventListener('resize',resize)}
+const VIEW={th:0.65,ph:0.45,zoom:1,c:[60,-40,90]};
+let AL=100,GRID={x0:-300,x1:400,y0:-300,y1:300,st:50};
+function sceneBox(){const pts=[[0,0,0]];S.frames.forEach(f=>{if(f.show||f.id===S.sel||f.id===(F(S.sel)||{}).parent||(S.order&&S.order.includes(f.id)))pts.push(worldT(f.id).t)});
+ const mn=[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),mx=[0,1,2].map(i=>Math.max(...pts.map(p=>p[i])));return{mn,mx,span:Math.max(200,...[0,1,2].map(i=>mx[i]-mn[i]))}}
+function updScene(){const b=sceneBox();AL=Math.max(60,Math.min(260,b.span*0.16));const st=b.span>900?100:50;const pad=AL*1.6;
+ GRID={x0:Math.floor((Math.min(b.mn[0],0)-pad)/st)*st,x1:Math.ceil((Math.max(b.mx[0],0)+pad)/st)*st,y0:Math.floor((Math.min(b.mn[1],0)-pad)/st)*st,y1:Math.ceil((Math.max(b.mx[1],0)+pad)/st)*st,st};return b}
+function fitView(){const b=updScene();S.camT=[0,1,2].map(i=>(b.mn[i]+b.mx[i])/2);S.zoomT=Math.max(0.25,Math.min(4,700/((b.span+AL*2.6)*1.15)))}
+function pj(p){const dx=p[0]-VIEW.c[0],dy=p[1]-VIEW.c[1],dz=p[2]-VIEW.c[2],ct=Math.cos(VIEW.th),st=Math.sin(VIEW.th),cp=Math.cos(VIEW.ph),sp=Math.sin(VIEW.ph);const xr=dx*ct+dy*st,yr=-dx*st+dy*ct,up=dz*cp+yr*sp,d=yr*cp-dz*sp;const k=Math.min(W,H*1.45)/700*VIEW.zoom*1500/Math.max(200,1500+d);return{x:W/2+xr*k,y:H*0.55-up*k,k}}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COL={};const readCols=()=>{COL={fg:css('--fg'),mut:css('--mut'),bd:css('--bd2'),fx:css('--fx'),fy:css('--fy'),fz:css('--fz'),acc:css('--acc')}};readCols();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols)}catch(e){}
+function line(a,b,col,w,dash){const A=pj(a),B=pj(b);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';if(dash)g.setLineDash(dash);g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke();g.setLineDash([])}
+function head(A,B,col,size){const an=Math.atan2(B.y-A.y,B.x-A.x);g.fillStyle=col;g.beginPath();g.moveTo(B.x,B.y);g.lineTo(B.x-size*Math.cos(an-0.42),B.y-size*Math.sin(an-0.42));g.lineTo(B.x-size*Math.cos(an+0.42),B.y-size*Math.sin(an+0.42));g.closePath();g.fill()}
+function arrow(o,d,len,col,w){const b=vadd(o,vmul(d,len));line(o,b,col,w);head(pj(o),pj(b),col,7+w*1.6)}
+function label(p,s,opt){opt=opt||{};const q=pj(p);g.font=(opt.bold?'600 ':'500 ')+(opt.size||12)+'px "IBM Plex Sans Thai",sans-serif';const w=g.measureText(s).width+10;g.globalAlpha=opt.alpha==null?1:opt.alpha;g.fillStyle=opt.bg||'rgba(255,255,255,0.92)';g.fillRect(q.x-w/2+(opt.dx||0),q.y-10+(opt.dy||0),w,20);g.fillStyle=opt.fg||'#2C2C2A';g.textAlign='center';g.textBaseline='middle';g.fillText(s,q.x+(opt.dx||0),q.y+1+(opt.dy||0));g.globalAlpha=1}
+function frameAxes(Tw,len,name,o){o=o||{};const a=o.alpha==null?1:o.alpha;g.globalAlpha=a;const w=o.w||2.4;const cols=[COL.fx,COL.fy,COL.fz];const nm=['X','Y','Z'];
+ for(let i=0;i<3;i++){const d=mv(Tw.R,[0,0,0].map((_,k)=>k===i?1:0));arrow(Tw.t,d,len,cols[i],w);if(o.tips)label(vadd(Tw.t,vmul(d,len*1.18)),nm[i]+(o.prime||''),{alpha:a,fg:cols[i],bg:'rgba(255,255,255,0.85)',size:11})}
+ g.globalAlpha=1;if(name)label(vadd(Tw.t,mv(Tw.R,[-len*0.3,-len*0.3,0])),name,{alpha:a,bg:o.col||'rgba(255,255,255,0.92)',fg:o.col?'#fff':'#2C2C2A',dy:o.dy||0})}
+function arc(Tw0,ax,ang,col,rad,lab){const o=Tw0.t;const u=vnorm(ax);let ref=Math.abs(u[2])<0.9?[0,0,1]:[1,0,0];const e1=vnorm(vcross(u,ref)),e2=vcross(u,e1);
+ g.globalAlpha=0.25;const ps=[];for(let i=0;i<=48;i++){const t=i/48*2*Math.PI;ps.push(vadd(o,vadd(vmul(e1,rad*Math.cos(t)),vmul(e2,rad*Math.sin(t)))))}g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();ps.forEach((p,i)=>{const q=pj(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke();g.globalAlpha=1;
+ if(Math.abs(ang)<0.5){return}const n=Math.max(6,Math.ceil(Math.abs(ang)/6));const pts=[];for(let i=0;i<=n;i++){const t=ang*D2R*i/n;pts.push(vadd(o,vadd(vmul(e1,rad*Math.cos(t)),vmul(e2,rad*Math.sin(t)))))}
+ g.strokeStyle=col;g.lineWidth=3;g.beginPath();pts.forEach((p,i)=>{const q=pj(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.stroke();head(pj(pts[pts.length-2]),pj(pts[pts.length-1]),col,12);
+ if(lab)label(pts[Math.floor(pts.length/2)],lab,{bg:col,fg:'#fff',bold:true})}
+function draw(){g.clearRect(0,0,W,H);const M=worldT('MCS');
+ g.globalAlpha=0.5;const G=GRID;for(let x=G.x0;x<=G.x1;x+=G.st)line([x,G.y0,0],[x,G.y1,0],COL.bd,0.7);for(let y=G.y0;y<=G.y1;y+=G.st)line([G.x0,y,0],[G.x1,y,0],COL.bd,0.7);g.globalAlpha=1;
+ const sel=F(S.sel);const st=cur().k;const done=S.chain?doneSet():null;
+ if(S.others)S.frames.forEach(f=>{if(f.id===S.sel)return;if(S.chain){if(!done.has(f.id))return}else if(!f.show)return;frameAxes(worldT(f.id),f.id==='MCS'?AL*1.1:AL*0.8,f.id,{alpha:f.id===sel.parent?0.9:0.45,col:f.col})});
+ if(!sel.parent){frameAxes(worldT(sel.id),AL*1.1,sel.id,{col:sel.col,tips:true});return}
+ const Pw=worldT(sel.parent);
+ if(st==='rhr'&&S.demo){const D=tmul(Pw,T(S.demo.R,[0,0,0]));frameAxes(Pw,AL*0.95,null,{alpha:0.25});frameAxes(D,AL*0.95,'ทดลองหมุน',{col:'#7F77DD',tips:true});if(S.demo.anim){arc(Pw,mv(Pw.R,S.demo.anim.axW),S.demo.anim.sh,'#7F77DD',AL*0.55,(S.demo.anim.sign>0?'+':'−')+'90° รอบ '+S.demo.anim.name)}return}
+ const curT=tmul(Pw,partialLocal(st,S.u));
+ if(S.ghost&&st!=='start'){const prev=tmul(Pw,partialLocal(st,0));frameAxes(prev,AL*0.9,null,{alpha:0.22,w:1.6})}
+ if(['tx','ty','tz'].includes(st)){const i=['tx','ty','tz'].indexOf(st);const P=localPose(sel);const v=[P.X,P.Y,P.Z][i];const a=tmul(Pw,partialLocal(st,0)).t;const dir=mv(Pw.R,[0,1,2].map(k=>k===i?1:0));
+  line(a,vadd(a,vmul(dir,v)),'#7F77DD',2,[6,5]);if(Math.abs(v)>0.05)label(vadd(a,vmul(dir,v/2)),`${v>0?'+':''}${f1(v)} mm ตาม ${'XYZ'[i]} ของ ${sel.parent}`,{bg:'#7F77DD',fg:'#fff',bold:true,dy:-16})}
+ if(['ra','rb','rc'].includes(st)){const sa=stepAxis(st);const base=tmul(Pw,partialLocal(st,0));const axW=mv(Pw.R,sa.ax);const e=S.u*S.u*(3-2*S.u);
+  line(vsub(base.t,vmul(axW,AL*1.4)),vadd(base.t,vmul(axW,AL*1.4)),'#BA7517',1.5,[3,4]);label(vadd(base.t,vmul(axW,-AL*1.5)),'แกนหมุน '+sa.name,{bg:'#BA7517',fg:'#fff',size:11});
+  arc(base,axW,sa.val*e,sa.val>=0?'#1D9E75':'#D85A30',AL*0.62,`${sa.L} ${sa.val>0?'+':''}${f1(sa.val*e)}°`)}
+ const prime=['ra','rb','rc','end'].includes(st)?"'":'';
+ frameAxes(curT,AL,sel.id,{col:sel.col,tips:true,prime:st==='end'?'':prime});
+ if(st!=='start'&&vlen(vsub(curT.t,Pw.t))>1)line(Pw.t,curT.t,COL.mut,1,[3,5])}
+
+/* orbit */
+let drag=null,pinch=null;const ptrs=new Map();
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY};if(ptrs.size===2){const a=[...ptrs.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2&&pinch){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);VIEW.zoom=Math.max(0.3,Math.min(5,VIEW.zoom*d/pinch));pinch=d;return}if(!drag)return;VIEW.th-=(e.clientX-drag.x)*0.008;VIEW.ph=Math.max(-1.5,Math.min(1.55,VIEW.ph+(e.clientY-drag.y)*0.008));drag={x:e.clientX,y:e.clientY}});
+const upp=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};cv.addEventListener('pointerup',upp);cv.addEventListener('pointercancel',upp);
+cv.addEventListener('wheel',e=>{e.preventDefault();S.zoomT=null;VIEW.zoom=Math.max(0.3,Math.min(5,VIEW.zoom*(e.deltaY<0?1.1:0.9)))},{passive:false});
+$('zin').onclick=()=>VIEW.zoom=Math.min(5,VIEW.zoom*1.2);$('zout').onclick=()=>VIEW.zoom=Math.max(0.3,VIEW.zoom/1.2);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;if(v==='iso'){VIEW.th=0.65;VIEW.ph=0.45}if(v==='top'){VIEW.th=0;VIEW.ph=1.55}if(v==='front'){VIEW.th=0;VIEW.ph=0.02}if(v==='side'){VIEW.th=-Math.PI/2;VIEW.ph=0.02}});
+$('fitBtn').onclick=fitView;
+$('chkGhost').onchange=e=>S.ghost=e.target.checked;$('chkAll').onchange=e=>S.others=e.target.checked;
+$('panelBtn').onclick=()=>{const w=document.body.classList.toggle('wide');$('panelBtn').textContent=w?'◂ แสดงแผงขวา':'ซ่อนแผงขวา ▸';setTimeout(resize,30)};
+
+/* ---------- describe axes ---------- */
+function dirName(v,parentR,pname){const l=mv(mt(parentR),v);let bi=0;for(let i=1;i<3;i++)if(Math.abs(l[i])>Math.abs(l[bi]))bi=i;
+ if(Math.abs(l[bi])>0.985)return`${l[bi]>0?'+':'−'}${'XYZ'[bi]} ของ ${pname}`;return`(${l.map(x=>x.toFixed(2)).join(', ')}) ของ ${pname}`}
+function axisTable(Tl,f){const P=I3();const cols=['var(--fx)','var(--fy)','var(--fz)'];return`<table class="axmap">${[0,1,2].map(i=>`<tr><td style="color:${cols[i]};font-weight:600">${'XYZ'[i]} ของ ${f.id}</td><td>ชี้ไปทาง <b>${dirName(mv(Tl.R,[0,1,2].map(k=>k===i?1:0)),P,f.parent)}</b></td></tr>`).join('')}</table>`}
+function rotText(L,val,axName){if(Math.abs(val)<0.05)return`<p><b>${L} = 0</b> จึงไม่หมุน ข้ามไปขั้นถัดไปได้</p>`;
+ const pos=val>0;return`<p>หมุน <b>${L} = ${val>0?'+':''}${f1(val)}°</b> รอบแกน <b>${axName}</b> (เส้นประสีส้ม) ค่า${pos?'บวก':'ลบ'} → ${pos?'ชี้นิ้วโป้งขวาไปทาง +'+axName+' แล้วหมุนตามนิ้วที่งอ':'หมุนสวนทางกับนิ้วที่งอของมือขวา'}</p><p class="small mut">มองจากปลายลูกศร +${axName} ย้อนเข้าหาจุดศูนย์: แกนจะหมุน<b>${pos?'ทวนเข็มนาฬิกา':'ตามเข็มนาฬิกา'}</b> (ส่วนโค้ง${pos?'สีเขียว = บวก':'สีส้มแดง = ลบ'})${Math.abs(Math.abs(val)-180)<0.05?' · หมุน 180° ทิศ + หรือ − ได้ผลเท่ากัน':''}</p>`}
+function stepHTML(){const f=F(S.sel),st=cur().k;if(!f.parent)return`<h3>${f.id} คือแกนอ้างอิงหลัก</h3><p>เลือกแกนอื่น (เช่น WCS) จากช่อง "ดู Step ของแกน" เพื่อดูว่าแกนนั้นเลื่อนและหมุนจาก ${f.id} อย่างไร</p>`;
+ const P=localPose(f);const n=S.chain?`แกน ${S.order.indexOf(f.id)+1}/${S.order.length} (${f.id}) · `:`Step ${S.step} / ${STEPS.length-1} · `;const Tl=partialLocal(st,1);
+ if(st==='start')return`<h3>${n}เริ่มต้น</h3><p>แกนใหม่ <b>${f.id}</b> เริ่มทับกับแกนแม่ <b>${f.parent}</b> ที่ (0, 0, 0) และหันทิศเดียวกันทุกแกน เหมือนตอนเปิดเครื่อง CODESYS</p><p class="small mut">ค่าที่จะใช้: X ${f1(P.X)}, Y ${f1(P.Y)}, Z ${f1(P.Z)}, A ${f1(P.A)}, B ${f1(P.B)}, C ${f1(P.C)} · ลำดับมุม ${convName()}</p>`;
+ if(st==='rhr')return`<h3>${n}กฎมือขวา (ก่อนเริ่มหมุน)</h3><p><b>ชี้นิ้วโป้งขวาไปทาง + ของแกน</b> นิ้วที่เหลือที่งออยู่คือทิศ<b>หมุนบวก</b> ถ้าหมุนสวนทางคือ<b>ลบ</b></p><p class="small">ลองกดปุ่มด้านล่าง แล้วดูแกนสีม่วงหมุนทีละ 90°</p><div class="rhbtn">${['X','Y','Z'].map(a=>`<button class="sm" data-rh="${a}" data-sg="1">+90° รอบ ${a}</button><button class="sm" data-rh="${a}" data-sg="-1">−90° รอบ ${a}</button>`).join('')}<button class="sm" data-rh="reset">รีเซ็ต</button></div><div class="small mut" id="rhInfo" style="margin-top:6px"></div>`;
+ if(['tx','ty','tz'].includes(st)){const i=['tx','ty','tz'].indexOf(st),v=[P.X,P.Y,P.Z][i],a='XYZ'[i];return`<h3>${n}เลื่อน ${a} = ${v>0?'+':''}${f1(v)} mm</h3>`+(Math.abs(v)<0.05?`<p>${a} = 0 จึงไม่เลื่อน</p>`:`<p>เลื่อนไปตามแกน <b>${a} ของ ${f.parent}</b> (แกนเดิมที่ยังไม่หมุน) ค่า${v>0?'บวก → ไปทางหัวลูกศร':'ลบ → ไปทางตรงข้ามกับหัวลูกศร'} ${a}</p>`)+`<p class="small mut">ตำแหน่งตอนนี้: (${f1(Tl.t[0])}, ${f1(Tl.t[1])}, ${f1(Tl.t[2])}) ใน ${f.parent}</p>`}
+ if(['ra','rb','rc'].includes(st)){const sa=stepAxis(st);const extra=st==='ra'?'แกน '+first()+' ตอนนี้ยังเป็นแนวเดียวกับ '+first()+' ของ '+f.parent:(st==='rb'?"Y' คือแกน Y ของ "+f.id+" หลังหมุน A แล้ว":sa.name+' คือแกน '+third()+' ของ '+f.id+' หลังหมุน A และ B แล้ว');
+  return`<h3>${n}หมุน ${sa.L} รอบ ${sa.name}</h3>${rotText(sa.L,sa.val,sa.name)}<p class="small mut">${extra} origin ไม่ย้าย หมุนอยู่กับที่</p><div class="small"><b>หลัง step นี้</b>${axisTable(Tl,f)}</div>`}
+ const fb=fbBlock(f);return`<h3>${n}สรุป: ${f.id} อยู่ตรงไหน</h3><p>origin ของ ${f.id} อยู่ที่ <b class="mono">(${f1(P.X)}, ${f1(P.Y)}, ${f1(P.Z)})</b> ใน ${f.parent}</p>${axisTable(localT(f),f)}${fb}`}
+function fbBlock(f){const k=fbKind(f);if(!k)return'<p class="small mut">แกนนี้ไม่ได้ตั้งด้วย MC_SetCoordinateTransform โดยตรง</p>';const val=k==='MCS'?fbPose(tinv(localT(f))):fbPose(localT(f));
+ return`<div class="res">ใส่ใน FB: <b>CoordSystem := ${k}</b><br><span class="mono">X ${f1(val.X)} · Y ${f1(val.Y)} · Z ${f1(val.Z)} · A ${f1(val.A)} · B ${f1(val.B)} · C ${f1(val.C)}</span>${k==='MCS'?'<div class="small mut">ตั้ง WCS ผ่านค่า MCS = ตำแหน่งและทิศของฐาน robot เมื่อมองจาก WCS (inverse ของตำแหน่ง WCS ที่วัดจาก MCS)</div>':''}</div>`}
+
+/* ---------- player ---------- */
+function setStep(s,animate){S.step=Math.max(0,Math.min(S.seq.length-1,s));const c=cur();if(S.chain&&S.sel!==c.fid){S.sel=c.fid}S.u=animate?0:1;S.playing=!!animate;S.demo=c.k==='rhr'?{R:I3(),anim:null}:null;render()}
+$('bFirst').onclick=()=>{S.auto=false;setStep(0)};$('bPrev').onclick=()=>{S.auto=false;setStep(S.step-1)};$('bNext').onclick=()=>{S.auto=false;setStep(S.step+1,true)};
+$('bPlay').onclick=()=>{if(S.auto){S.auto=false;$('bPlay').textContent='▶▶ เล่นทั้งหมด';return}S.auto=true;$('bPlay').textContent='❚❚ หยุด';setStep(S.step>=S.seq.length-1?0:S.step,false);S.hold=0.6};
+function render(){const c=cur();let h='';
+ if(S.chain){h+='<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;margin-bottom:4px">'+S.order.map((id,i)=>{const st=S.seq.findIndex(x=>x.fid===id);const ci=S.order.indexOf(c.fid);return`${i?'<span class="mut">→</span>':''}<button class="sm ${id===c.fid?'on':''}" data-st="${st}" style="border-radius:8px">${i<ci?'✓ ':''}${id}</button>`}).join('')+'</div>'}
+ h+=S.seq.map((x,i)=>x.fid===c.fid?`<button class="${i===S.step?'on':''}" data-st="${i}">${STEPS.indexOf(x.k)}. ${SNAME[x.k]}</button>`:'').join('');$('dots').innerHTML=h;$('dots').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.auto=false;setStep(+b.dataset.st,+b.dataset.st>S.step)});
+ $('stepBox').innerHTML=stepHTML();bindRH();const f=F(S.sel);$('parentInfo').textContent=f.parent?`(เทียบกับ ${f.parent})`:''}
+function bindRH(){document.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{if(!S.demo)return;if(b.dataset.rh==='reset'){S.demo={R:I3(),anim:null};$('rhInfo').innerHTML='';return}
+ const a=b.dataset.rh,sg=+b.dataset.sg,i='XYZ'.indexOf(a);const axL=mv(S.demo.R,[0,1,2].map(k=>k===i?1:0));S.demo.anim={axL,axW:axL,sign:sg,name:a+' (ของแกนม่วง)',t:0,R0:S.demo.R,sh:0};})}
+function updRhInfo(){if(!$('rhInfo')||!S.demo)return;const R=S.demo.R;const parent=F(S.sel).parent;$('rhInfo').innerHTML=['X','Y','Z'].map((a,i)=>`${a} ม่วง → ${dirName(mv(R,[0,1,2].map(k=>k===i?1:0)),I3(),parent)}`).join(' · ')}
+
+/* ---------- frames UI ---------- */
+function buildFrames(){$('selFrame').innerHTML=`<option value="__chain" ${S.chain?'selected':''}>▶ ทั้งหมดตามลำดับ (MCS → … ไล่ทุกแกนที่แสดง)</option>`+S.frames.map(f=>`<option value="${f.id}" ${!S.chain&&f.id===S.sel?'selected':''}>${f.id}${f.parent?' (จาก '+f.parent+')':''}</option>`).join('');
+ $('frames').innerHTML=S.frames.map(f=>{const k=fbKind(f);const parents=S.frames.filter(p=>p.id!==f.id&&!isDesc(p.id,f.id)).map(p=>`<option ${p.id===f.parent?'selected':''}>${p.id}</option>`).join('');
+  return`<div class="fbox ${f.id===S.sel?'sel':''}" data-fid="${f.id}"><div class="fhead"><span><span class="sw" style="background:${f.col}"></span>${isBuiltin(f.id)?`<b>${f.id}</b>`:`<input type="text" data-rename="${f.id}" value="${f.id}" style="width:110px;font-weight:600" aria-label="ชื่อแกน">`} ${f.parent?`<span class="small mut">เทียบกับ</span> <select data-par="${f.id}">${parents}</select>`:'<span class="small mut">แกนอ้างอิงหลัก (0,0,0)</span>'}</span>
+  <span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><label class="small mut"><input type="checkbox" data-show="${f.id}" ${f.show?'checked':''}> แสดง</label>${f.parent?`<button class="sm" data-view-steps="${f.id}">ดู Step</button>`:''}${!isBuiltin(f.id)?`<button class="sm" data-del="${f.id}">ลบ</button>`:''}</span></div>
+  ${f.parent?`${k?`<div class="small" style="margin-bottom:4px"><label><input type="radio" name="m_${f.id}" value="pose" ${f.mode!=='fb'?'checked':''} data-mode="${f.id}"> ตำแหน่งเทียบ ${f.parent}</label> &nbsp;<label><input type="radio" name="m_${f.id}" value="fb" ${f.mode==='fb'?'checked':''} data-mode="${f.id}"> ค่าใน FB</label> (CoordSystem := ${isBuiltin(f.id)?k:`<select data-fbas="${f.id}"><option ${k==='MCS'?'selected':''}>MCS</option><option ${k==='PCS_1'?'selected':''}>PCS_1</option><option ${k==='PCS_2'?'selected':''}>PCS_2</option></select>`})${!isBuiltin(f.id)&&k==='MCS'?' <span class="mut">= แกนนี้คือ WCS ใหม่</span>':''}</div>`:''}
+  <div class="g6">${['X','Y','Z','A','B','C'].map((q,i)=>`<label class="fld">${q}${i<3?' mm':' °'}<input type="number" step="${i<3?0.1:1}" data-f="${f.id}" data-k="${q}" value="${fr(f.pose[q])}"></label>`).join('')}</div>`:''}</div>`}).join('');
+ document.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{const f=F(i.dataset.f);f.pose[i.dataset.k]=+i.value||0;afterEdit(f.id)});
+ document.querySelectorAll('[data-show]').forEach(c=>c.onchange=()=>{F(c.dataset.show).show=c.checked;if(S.chain){buildSeq();setStep(Math.min(S.step,S.seq.length-1))}autoFit()});
+ document.querySelectorAll('[data-par]').forEach(s=>s.onchange=()=>{const f=F(s.dataset.par);f.parent=s.value;if(!fbKind(f))f.mode='pose';buildFrames();if(S.chain){buildSeq();setStep(0)}afterEdit(f.id)});
+ document.querySelectorAll('[data-mode]').forEach(r=>r.onchange=()=>{const f=F(r.dataset.mode);const Tl=localT(f);f.mode=r.value;const k=fbKind(f);
+  if(f.mode==='fb')f.pose=k==='MCS'?fbPose(tinv(Tl)):fbPose(Tl);else f.pose=toPose(Tl);Object.keys(f.pose).forEach(q=>f.pose[q]=fr(f.pose[q]));buildFrames();afterEdit(f.id)});
+ document.querySelectorAll('[data-view-steps]').forEach(b=>b.onclick=()=>{S.chain=false;S.sel=b.dataset.viewSteps;F(S.sel).show=true;buildFrames();buildSeq();setStep(0);focusSel()});
+ document.querySelectorAll('[data-fbas]').forEach(sel=>sel.onchange=()=>{const f=F(sel.dataset.fbas);const Tl=localT(f);f.fbAs=sel.value;if(f.mode==='fb'){f.pose=f.fbAs==='MCS'?fbPose(tinv(Tl)):fbPose(Tl);Object.keys(f.pose).forEach(q=>f.pose[q]=fr(f.pose[q]))}buildFrames();afterEdit(f.id)});
+ document.querySelectorAll('[data-rename]').forEach(inp=>inp.onchange=()=>{const old=inp.dataset.rename,nw=inp.value.trim();
+  if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(nw)){alertMsg(inp,'ใช้ได้เฉพาะ A–Z, 0–9 และ _ (ขึ้นต้นด้วยตัวอักษร)');inp.value=old;return}
+  if(nw!==old&&F(nw)){alertMsg(inp,'มีชื่อนี้แล้ว');inp.value=old;return}
+  if(isBuiltin(nw)){alertMsg(inp,'ชื่อนี้สงวนไว้');inp.value=old;return}
+  S.frames.forEach(f=>{if(f.parent===old)f.parent=nw});F(old).id=nw;if(S.sel===old)S.sel=nw;buildFrames();buildSeq();render()});
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;S.frames.forEach(f=>{if(f.parent===id)f.parent=F(id).parent});S.frames=S.frames.filter(f=>f.id!==id);if(S.sel===id)S.sel='WCS';buildFrames();buildSeq();setStep(S.step);updOut()});
+ updOut()}
+function alertMsg(el,msg){let m=el.parentElement.querySelector('.errmsg');if(!m){m=document.createElement('span');m.className='errmsg small';m.style.color='var(--danger)';m.style.marginLeft='6px';el.after(m)}m.textContent=msg;setTimeout(()=>m&&m.remove(),3000)}
+function isDesc(a,b){let f=F(a);while(f&&f.parent){if(f.parent===b)return true;f=F(f.parent)}return false}
+let fitT=0;function autoFit(){if(!$('chkAuto').checked){updScene();return}clearTimeout(fitT);fitT=setTimeout(fitView,350)}
+function afterEdit(id){if(id===S.sel||isDesc(S.sel,id))render();updOut();autoFit()}
+$('selFrame').onchange=e=>{const v=e.target.value;if(v==='__chain'){S.chain=true;buildSeq();if(S.seq.length)S.sel=S.seq[0].fid}else{S.chain=false;S.sel=v;F(S.sel).show=true;buildSeq()}buildFrames();setStep(0);focusSel()};
+$('addFrame').onclick=()=>{let n=1;while(F('F'+n))n++;const id='F'+n;S.frames.push({id,parent:S.sel||'MCS',pose:{X:50,Y:0,Z:0,A:0,B:0,C:0},mode:'pose',show:true,col:COLS[(S.frames.length)%COLS.length]});S.sel=id;S.chain=false;buildFrames();buildSeq();setStep(0);autoFit()};
+function focusSel(){autoFit()}
+$('conv').onchange=e=>{CONV=e.target.value;render();buildFrames()};
+function updOut(){const rows=S.frames.filter(f=>fbKind(f));$('fbOut').innerHTML=rows.map(f=>fbBlock(f)).join('')||'<p class="small mut">ยังไม่มีแกนที่ตั้งด้วย FB</p>';
+ $('st').textContent=`(* ลำดับมุม ${convName()} · ค่า = pose ของ MCS/PCS เมื่อมองจาก WCS (ยืนยันใน simulation) *)\n`+rows.map(f=>{const k=fbKind(f);const v=k==='MCS'?fbPose(tinv(localT(f))):fbPose(localT(f));return`(* ${f.id} *)\n${isBuiltin(f.id)?'fbSet'+k.replace('_',''):'fbSet_'+f.id}(AxisGroup := Robot, Execute := xSet,\n  CoordSystem    := SMC_COORD_SYSTEM.${k},\n  CoordTransform := (X:=${fr(v.X)}, Y:=${fr(v.Y)}, Z:=${fr(v.Z)}, A:=${fr(v.A)}, B:=${fr(v.B)}, C:=${fr(v.C)}));`}).join('\n')}
+$('copySt').onclick=e=>{const t=$('st').textContent,b=e.target;const ok=()=>{b.textContent='คัดลอกแล้ว';setTimeout(()=>b.textContent='คัดลอกโค้ด',1500)};const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(_){}ta.remove()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(_){fb()}};
+
+/* right-hand rule svg */
+$('rhrSvg').innerHTML=`<svg viewBox="0 0 380 170" width="100%" role="img" aria-label="กฎมือขวา: นิ้วโป้งชี้ไปทาง +แกน นิ้วที่งอคือทิศหมุนบวก มองจากปลายลูกศรทวนเข็มคือบวก">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker></defs>
+<style>.t{font:13px 'IBM Plex Sans Thai',sans-serif;fill:var(--fg)}.s{font:12px 'IBM Plex Sans Thai',sans-serif;fill:var(--mut)}</style>
+<line x1="90" y1="150" x2="90" y2="22" stroke="var(--fz)" stroke-width="3" marker-end="url(#ah)"/><text class="t" x="100" y="26">+ แกน (นิ้วโป้ง)</text>
+<path d="M 52 92 A 40 14 0 1 0 128 86" fill="none" stroke="#1D9E75" stroke-width="3" marker-end="url(#ah)"/><text class="t" x="132" y="100" style="fill:#3B6D11">หมุนบวก (นิ้วที่งอ)</text>
+<circle cx="300" cy="86" r="44" fill="none" stroke="var(--bd2)"/><circle cx="300" cy="86" r="5" fill="var(--fz)"/><text class="s" x="300" y="150" text-anchor="middle">มองจากปลายลูกศรเข้าหาจุดศูนย์</text>
+<path d="M 334 58 A 44 44 0 0 0 262 62" fill="none" stroke="#1D9E75" stroke-width="3" marker-end="url(#ah)"/><text class="t" x="300" y="30" text-anchor="middle" style="fill:#3B6D11">ทวนเข็ม = +</text>
+<path d="M 266 114 A 44 44 0 0 1 338 110" fill="none" stroke="#D85A30" stroke-width="3" marker-end="url(#ah)"/><text class="t" x="352" y="122" style="fill:#993C1D">ตามเข็ม = −</text></svg>`;
+
+/* ---------- loop ---------- */
+let last=null;S.camT=null;
+function loop(t){try{const dt=last==null?0:Math.min(0.05,(t-last)/1000);last=t;const sp=+$('spd').value;
+ if(S.playing){S.u=Math.min(1,S.u+dt*sp/1.4);if(S.u>=1){S.playing=false;S.hold=0.7;render()}}
+ else if(S.auto){S.hold-=dt*sp;if(S.hold<=0){let n=S.step+1;if(S.seq[n]&&S.seq[n].k==='rhr')n++;if(n>=S.seq.length){S.auto=false;$('bPlay').textContent='▶▶ เล่นทั้งหมด'}else setStep(n,true)}}
+ if(S.demo&&S.demo.anim){const A=S.demo.anim;A.t=Math.min(1,A.t+dt*sp*1.2);const e=A.t*A.t*(3-2*A.t);A.sh=A.sign*90*e;S.demo.R=mm(Raxis(A.axL,A.sign*Math.PI/2*e),A.R0);if(A.t>=1){S.demo.R=S.demo.R.map(r=>r.map(x=>Math.abs(x)<1e-9?0:Math.round(x*1e9)/1e9));S.demo.anim=null;updRhInfo()}}
+ if(S.camT){VIEW.c=VIEW.c.map((v,i)=>v+(S.camT[i]-v)*Math.min(1,dt*5));if(vlen(vsub(VIEW.c,S.camT))<0.5)S.camT=null}
+ if(S.zoomT!=null){VIEW.zoom+=(S.zoomT-VIEW.zoom)*Math.min(1,dt*5);if(Math.abs(S.zoomT-VIEW.zoom)<0.005)S.zoomT=null}
+ draw()}catch(err){console.error(err)}requestAnimationFrame(loop)}
+buildFrames();buildSeq();setStep(0);updScene();fitView();VIEW.c=S.camT.slice();VIEW.zoom=S.zoomT;requestAnimationFrame(loop);
+</script>
+</body>
+</html>
