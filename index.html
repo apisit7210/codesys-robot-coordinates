@@ -2,9 +2,12 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CODESYS Robot Coordinates — สื่อการสอน</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('crc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--fg:#1f1e1c;--mut:#66655f;--bd:#e3e1d9;--acc:#185FA5}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--acc:#85B7EB}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--acc:#85B7EB}}
+:root[data-theme=dark]{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--acc:#85B7EB}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;line-height:1.65}
 main{max-width:860px;margin:0 auto;padding:40px 20px}
 h1{font-size:26px;font-weight:600;margin:0 0 6px}p{color:var(--mut)}
@@ -12,8 +15,10 @@ h1{font-size:26px;font-weight:600;margin:0 0 6px}p{color:var(--mut)}
 a.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--acc)}a.card h2{font-size:18px;margin:0 0 6px;color:var(--acc)}
 .note{font-size:13px;color:var(--mut);margin-top:28px;border-top:1px solid var(--bd);padding-top:14px}
+#themeBtn{position:fixed;top:12px;right:12px;font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:5px 11px;cursor:pointer}
 code{font-family:ui-monospace,monospace;font-size:13px}
-</style></head><body><main>
+</style></head><body><button class="sm" id="themeBtn">☾ ธีมมืด</button>
+<main>
 <h1>CODESYS Robot Coordinates</h1>
 <p>สื่อการสอนระบบพิกัดของหุ่นยนต์ใน CODESYS SoftMotion Robotics: ACS · MCS · WCS · PCS · TCS และการตั้งค่า <code>MC_SetCoordinateTransform</code></p>
 <div class="grid">
@@ -21,4 +26,9 @@ code{font-family:ui-monospace,monospace;font-size:13px}
 <a class="card" href="robot-coordinate-lab.html"><h2>Robot Coordinate Lab</h2><div>จำลอง robot 3D (แขน 6 แกน, Delta, SCARA, Gantry) Manual Jog ในทุกระบบพิกัด ตั้ง WCS/PCS/TCS และเครื่องคำนวณค่า</div></a>
 </div>
 <div class="note">สูตรที่ใช้ยืนยันแล้วใน CODESYS 3.5.18.50 simulation (SM3 4.14): ค่าใน <code>CoordTransform</code> คือตำแหน่งและทิศของ MCS/PCS เมื่อมองจาก WCS, p<sub>WCS</sub> = R·p + t, R = Rz(A)·Ry(B)·Rz(C) · kinematics ในหน้าจำลองเป็นแบบทำให้ง่ายลงเพื่อการสอน ก่อนใช้กับเครื่องจริงควรทดสอบทุกครั้ง</div>
-</main></body></html>
+</main><script>(function(){var b=document.getElementById('themeBtn');if(!b)return;
+function eff(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
+function lab(){b.textContent=eff()==='dark'?'☀ ธีมสว่าง':'☾ ธีมมืด';b.title='สลับธีมสว่าง/มืด'}
+b.addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('crc-theme',n)}catch(e){}lab();try{if(typeof readCols==='function')readCols()}catch(e){}});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',lab)}catch(e){}lab()})()</script>
+</body></html>

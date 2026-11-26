@@ -6,10 +6,13 @@
 <title>Robot Coordinate Lab — CODESYS MC_SetCoordinateTransform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('crc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <style>
 :root{--bg:#f6f5f1;--card:#ffffff;--fg:#1f1e1c;--mut:#66655f;--bd:#e3e1d9;--bd2:#cfcdc4;--acc:#185FA5;--accbg:#E6F1FB;--accfg:#0C447C;--danger:#A32D2D;--dangerbg:#FCEBEB;--ok:#3B6D11;--okbg:#EAF3DE;--warnbg:#FAEEDA;--warnfg:#633806;--canvas:#eeece5;--code:#f1efe8;
 --fx:#E24B4A;--fy:#3B9B3B;--fz:#378ADD}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--dangerbg:#501313;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--dangerbg:#501313;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+:root[data-theme=dark]{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--dangerbg:#501313;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:15px;line-height:1.6}
 header{padding:14px 18px 10px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
@@ -105,7 +108,8 @@ details.sec[open]>summary::before{content:'▾ '}
   </div>
   <div class="hctl">
     <label>Robot <select id="robotSel"></select></label>
-    <button class="sm" id="panelBtn">ซ่อนแผงขวา ▸</button>
+    <button class="sm" id="themeBtn">☾ ธีมมืด</button>
+<button class="sm" id="panelBtn">ซ่อนแผงขวา ▸</button>
     <label>มุม A,B,C <select id="convSel"><option value="ZYZ">Z-Y'-Z'' (MC_COORD_REF ของ CODESYS)</option><option value="ZYX">Z-Y'-X'' (ไว้เทียบ)</option></select></label>
   </div>
 </header>
@@ -696,5 +700,10 @@ buildLegend();buildLearn();loadRobot('art6');buildCalc();buildPoints();
 const h0=location.hash.slice(1);showTab(TABS.includes(h0)?h0:'learn');
 requestAnimationFrame(loop);
 </script>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;
+function eff(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
+function lab(){b.textContent=eff()==='dark'?'☀ ธีมสว่าง':'☾ ธีมมืด';b.title='สลับธีมสว่าง/มืด'}
+b.addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('crc-theme',n)}catch(e){}lab();try{if(typeof readCols==='function')readCols()}catch(e){}});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',lab)}catch(e){}lab()})()</script>
 </body>
 </html>

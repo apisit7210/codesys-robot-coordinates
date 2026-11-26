@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frame Step Viewer — CODESYS เลื่อนและหมุนแกนทีละ Step</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('crc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--fg:#1f1e1c;--mut:#66655f;--bd:#e3e1d9;--bd2:#cfcdc4;--acc:#185FA5;--accbg:#E6F1FB;--accfg:#0C447C;--danger:#A32D2D;--ok:#3B6D11;--okbg:#EAF3DE;--warnbg:#FAEEDA;--warnfg:#633806;--canvas:#eeece5;--code:#f1efe8;--fx:#E24B4A;--fy:#3B9B3B;--fz:#378ADD}
-@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+:root[data-theme=dark]{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}
+:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:15px;line-height:1.6}
 header{padding:12px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
@@ -69,7 +72,8 @@ code{font-family:'IBM Plex Mono',monospace;font-size:12.5px;background:var(--cod
   <div><h1>Frame Step Viewer</h1><div class="sub">ดูทีละ Step ว่าแกนพิกัดใหม่ <b>เลื่อน X, Y, Z</b> แล้ว <b>หมุน A, B, C</b> อย่างไร พร้อมกฎมือขวาบอกทิศบวก/ลบ</div></div>
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">
     <label>ลำดับมุม A,B,C <select id="conv"><option value="ZYZ">Z-Y'-Z'' · A รอบ Z, B รอบ Y', C รอบ Z'' (MC_COORD_REF ของ CODESYS)</option><option value="XYZ">X-Y'-Z'' · A รอบ X, B รอบ Y', C รอบ Z'' (ไว้เทียบ)</option><option value="ZYX">Z-Y'-X'' · A รอบ Z, B รอบ Y', C รอบ X'' (ไว้เทียบ)</option></select></label>
-    <button class="sm" id="panelBtn">ซ่อนแผงขวา ▸</button>
+    <button class="sm" id="themeBtn">☾ ธีมมืด</button>
+<button class="sm" id="panelBtn">ซ่อนแผงขวา ▸</button>
   </div>
 </header>
 <main>
@@ -331,5 +335,10 @@ function loop(t){try{const dt=last==null?0:Math.min(0.05,(t-last)/1000);last=t;c
  draw()}catch(err){console.error(err)}requestAnimationFrame(loop)}
 buildFrames();buildSeq();setStep(0);updScene();fitView();VIEW.c=S.camT.slice();VIEW.zoom=S.zoomT;requestAnimationFrame(loop);
 </script>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;
+function eff(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
+function lab(){b.textContent=eff()==='dark'?'☀ ธีมสว่าง':'☾ ธีมมืด';b.title='สลับธีมสว่าง/มืด'}
+b.addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('crc-theme',n)}catch(e){}lab();try{if(typeof readCols==='function')readCols()}catch(e){}});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',lab)}catch(e){}lab()})()</script>
 </body>
 </html>
