@@ -3,6 +3,7 @@
 สื่อการสอนระบบพิกัดของหุ่นยนต์ใน CODESYS SoftMotion Robotics (ACS, MCS, WCS, PCS, TCS) และการตั้งค่า `MC_SetCoordinateTransform`
 
 - **Frame Step Viewer** (`frame-step-viewer.html`): ดูทีละ step ว่าแกนพิกัดเลื่อนและหมุนอย่างไร พร้อมกฎมือขวาและค่าที่ต้องใส่ใน FB
+- **Conveyor Tracking** (`conveyor-tracking.html`): สไลด์อธิบาย MC_TrackConveyorBelt พร้อมภาพจำลอง 3D หุ่น 6 แกนกับสายพาน
 - **Robot Coordinate Lab** (`robot-coordinate-lab.html`): จำลอง robot 3D, Manual Jog, ตั้ง WCS/PCS/TCS และเครื่องคำนวณ
 
 เปิดใช้งานผ่าน GitHub Pages หรือดาวน์โหลดไฟล์ `.html` ไปเปิดในเบราว์เซอร์ได้เลย (ไม่ต้องติดตั้งอะไร)

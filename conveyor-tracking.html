@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conveyor Tracking — MC_TrackConveyorBelt ทีละสไลด์</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('crc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--fg:#1f1e1c;--mut:#66655f;--bd:#e3e1d9;--bd2:#cfcdc4;--acc:#185FA5;--accbg:#E6F1FB;--accfg:#0C447C;--danger:#A32D2D;--dangerbg:#FCEBEB;--ok:#3B6D11;--okbg:#EAF3DE;--warnbg:#FAEEDA;--warnfg:#633806;--canvas:#eeece5;--code:#f1efe8;--fx:#E24B4A;--fy:#3B9B3B;--fz:#378ADD}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--dangerbg:#501313;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a}}
+:root[data-theme=dark]{--bg:#1a1a19;--card:#242423;--fg:#ecebe6;--mut:#a3a29b;--bd:#363532;--bd2:#4a4945;--acc:#85B7EB;--accbg:#0C447C66;--accfg:#B5D4F4;--danger:#F09595;--dangerbg:#501313;--ok:#97C459;--okbg:#173404;--warnbg:#412402;--warnfg:#FAC775;--canvas:#1f1f1e;--code:#2c2c2a;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:15px;line-height:1.6}
+header{padding:12px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header h1{font-size:19px;font-weight:600;margin:0}
+.sub{font-size:13px;color:var(--mut)}
+a{color:var(--acc)}
+select,input[type=number]{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd2);border-radius:8px;padding:4px 6px}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd2);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}
+button.on{background:var(--accbg);color:var(--accfg);border-color:var(--acc)}
+button.sm{padding:3px 9px;font-size:12px}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 18px 40px;max-width:1900px;margin:0 auto}
+body.wide main{grid-template-columns:minmax(0,1fr)}body.wide #side{display:none}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr);padding:12px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
+.viewer{position:sticky;top:10px;align-self:start}@media (max-width:980px){.viewer{position:static}}
+#cvwrap{position:relative;border-radius:12px;background:var(--canvas);overflow:hidden;touch-action:none;cursor:grab}
+#cv{display:block;width:100%}
+#banner{position:absolute;left:10px;right:10px;top:10px;display:none;padding:8px 12px;border-radius:10px;font-size:13px}
+#banner.err{display:block;background:var(--dangerbg);color:var(--danger);border:1px solid var(--danger)}
+#banner.info{display:block;background:var(--warnbg);color:var(--warnfg);border:1px solid var(--warnfg)}
+#phaseTag{position:absolute;left:10px;bottom:10px;font-size:12.5px;background:var(--card);border:1px solid var(--bd2);border-radius:99px;padding:3px 10px}
+.tb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:8px 0}
+.tb label{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:5px}
+.tb input[type=range]{width:110px}
+.mono{font-family:'IBM Plex Mono',monospace}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:6px}
+.blk{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.blk h4{margin:0 0 4px;font-size:13px;font-weight:600}
+.fb{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.fb .o{text-align:right}
+.pin{display:inline-block;min-width:44px;text-align:center;border-radius:6px;padding:0 5px;font-size:11.5px;border:1px solid var(--bd2)}
+.pin.t{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.pin.e{background:var(--dangerbg);color:var(--danger);border-color:var(--danger)}
+.cmd{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--code);border-radius:8px;padding:6px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.key{background:var(--accbg);color:var(--accfg);border-radius:6px;padding:0 4px}
+/* slides */
+.snav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px}
+.dots button{font-size:12px;padding:1px 8px;border-radius:99px;min-width:30px}
+.slide{min-height:380px}
+.slide h2{font-size:20px;font-weight:600;margin:6px 0 8px;line-height:1.35}
+.slide h3{font-size:15px;font-weight:600;margin:14px 0 4px}
+.slide p{margin:6px 0}
+.slide ul,.slide ol{margin:6px 0;padding-left:22px}.slide li{margin:3px 0}
+.slide code{font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--code);border-radius:5px;padding:0 4px}
+.slide pre{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.5;background:var(--code);border-radius:10px;padding:10px 12px;overflow:auto;max-height:520px;margin:6px 0}
+.note{background:var(--warnbg);color:var(--warnfg);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+.tip{background:var(--accbg);color:var(--accfg);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+.okb{background:var(--okbg);color:var(--ok);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:8px 0}
+table.t{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+table.t th,table.t td{border-bottom:1px solid var(--bd);padding:4px 6px;text-align:left;vertical-align:top}
+table.t th{color:var(--mut);font-weight:500;font-size:12px}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.ph{border:1px solid var(--bd2);border-radius:10px;padding:8px;font-size:13px}
+.ph b{display:block;font-size:14px}
+.ph.act{border-color:var(--acc);background:var(--accbg);color:var(--accfg)}
+.formula{font-family:'IBM Plex Mono',monospace;font-size:13.5px;background:var(--code);border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.8}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+kbd{font-family:'IBM Plex Mono',monospace;font-size:11.5px;border:1px solid var(--bd2);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Conveyor Tracking · MC_TrackConveyorBelt</h1><div class="sub">หุ่นยนต์ 6 แกนหยิบชิ้นงานจากสายพานที่กำลังวิ่ง ดูสไลด์ทีละหน้าพร้อมภาพจำลอง 3D ที่ทำงานตามคำสั่ง CODESYS SoftMotion</div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+    <button class="sm" id="themeBtn">☾ ธีมมืด</button>
+    <button class="sm" id="panelBtn">ซ่อนสไลด์ ▸</button>
+  </div>
+</header>
+<main>
+  <section class="viewer">
+    <div class="card" style="padding:10px">
+      <div id="cvwrap"><canvas id="cv"></canvas><div id="banner"></div><div id="phaseTag">—</div></div>
+      <div class="tb">
+        <button class="pri" id="bRun">⏸ หยุด</button>
+        <button class="sm" id="bReset">↺ เริ่มใหม่</button>
+        <label>ความเร็วสายพาน <input type="range" id="vBelt" min="0" max="300" step="10" value="80"><span class="mono" id="vBeltT">80</span> mm/s</label>
+        <label>ความเร็ว robot <input type="range" id="vRob" min="200" max="1200" step="50" value="500"><span class="mono" id="vRobT">500</span> mm/s</label>
+        <label>เวลาจำลอง <select id="simSpd"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select></label>
+      </div>
+      <div class="tb">
+        <label><input type="checkbox" id="chkStep"> หยุดทีละขั้น (กด ▶ เพื่อไปต่อ)</label>
+        <label><input type="checkbox" id="chkNoTrack"> ไม่ใช้ tracking (เพื่อเทียบ)</label>
+        <label><input type="checkbox" id="chkLabels" checked> ป้ายชื่อ</label>
+        <span style="flex:1"></span>
+        <button class="sm" data-view="iso">มุมเฉียง</button><button class="sm" data-view="top">มองบน</button><button class="sm" data-view="side">มองตามสายพาน</button>
+        <button class="sm" id="zin">＋</button><button class="sm" id="zout">－</button>
+      </div>
+      <div class="ro" id="ro"></div>
+    </div>
+  </section>
+  <section id="side">
+    <div class="card">
+      <div class="snav">
+        <button id="sPrev">◀ ก่อนหน้า</button>
+        <span class="mono small mut" id="sNum">1 / 12</span>
+        <button class="pri" id="sNext">ถัดไป ▶</button>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="slide" id="slide"></div>
+      <div class="small mut" style="margin-top:10px">ใช้ปุ่ม <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนสไลด์ · ลากในภาพเพื่อหมุนมุมมอง · ล้อเมาส์เพื่อซูม</div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const D2R=Math.PI/180,R2D=180/Math.PI;
+/* ---------- math ---------- */
+const vadd=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vsub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vmul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],vlen=a=>Math.hypot(a[0],a[1],a[2]);
+function mm(a,b){const r=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i][j]=a[i][0]*b[0][j]+a[i][1]*b[1][j]+a[i][2]*b[2][j];return r}
+const mt=a=>[[a[0][0],a[1][0],a[2][0]],[a[0][1],a[1][1],a[2][1]],[a[0][2],a[1][2],a[2][2]]];
+const mv=(a,v)=>[a[0][0]*v[0]+a[0][1]*v[1]+a[0][2]*v[2],a[1][0]*v[0]+a[1][1]*v[1]+a[1][2]*v[2],a[2][0]*v[0]+a[2][1]*v[1]+a[2][2]*v[2]];
+const I3=()=>[[1,0,0],[0,1,0],[0,0,1]];
+const Rx=t=>{const c=Math.cos(t),s=Math.sin(t);return[[1,0,0],[0,c,-s],[0,s,c]]};
+const Ry=t=>{const c=Math.cos(t),s=Math.sin(t);return[[c,0,s],[0,1,0],[-s,0,c]]};
+const Rz=t=>{const c=Math.cos(t),s=Math.sin(t);return[[c,-s,0],[s,c,0],[0,0,1]]};
+const T=(R,t)=>({R,t});
+const tmul=(A,B)=>T(mm(A.R,B.R),vadd(mv(A.R,B.t),A.t));
+const tinv=A=>{const Rt=mt(A.R);return T(Rt,vmul(mv(Rt,A.t),-1))};
+const tapp=(A,p)=>vadd(mv(A.R,p),A.t);
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const yawOf=R=>Math.atan2(R[1][0],R[0][0]);
+function fromPose(p){return T(mm(mm(Rz(p.A*D2R),Ry(p.B*D2R)),Rz(p.C*D2R)),[p.X,p.Y,p.Z])}
+function toPose(Tr){const r=Tr.R;let A,B,C;const sb=Math.hypot(r[0][2],r[1][2]);B=Math.atan2(sb,r[2][2]);
+ if(sb>1e-7){A=Math.atan2(r[1][2],r[0][2]);C=Math.atan2(r[2][1],-r[2][0])}else if(r[2][2]>0){C=0;A=Math.atan2(r[1][0],r[0][0])}else{C=0;A=Math.atan2(-r[0][1],r[1][1])}
+ const cl=x=>{x=x*R2D;if(Math.abs(x)<5e-4)x=0;if(x<=-179.95)x+=360;return x};return{X:Tr.t[0],Y:Tr.t[1],Z:Tr.t[2],A:cl(A),B:cl(B),C:cl(C)}}
+const f1=x=>{const v=Math.round(x*10)/10;return(Object.is(v,-0)?0:v).toFixed(1)};
+const f0=x=>{const v=Math.round(x);return Object.is(v,-0)?'0':String(v)};
+const poseStr=P=>`X ${f1(P.X)}, Y ${f1(P.Y)}, Z ${f1(P.Z)}, A ${f1(P.A)}, B ${f1(P.B)}, C ${f1(P.C)}`;
+const smooth=s=>s*s*(3-2*s);
+
+/* ---------- robot: 6 แกน (แบบเดียวกับ Robot Coordinate Lab) ---------- */
+const RP={d1:400,a1:50,a2:450,a3:420,d6:120};const TOOL=90;
+function fk(q,p){const R1=Rz(q[0]);const S=[p.a1*Math.cos(q[0]),p.a1*Math.sin(q[0]),p.d1];const R2=mm(R1,Ry(-q[1]));const E=vadd(S,mv(R2,[p.a2,0,0]));const R3=mm(R1,Ry(-(q[1]+q[2])));const W=vadd(E,mv(R3,[p.a3,0,0]));
+ const R6=mm(mm(mm(R3,Rx(q[3])),Ry(q[4])),Rx(q[5]));const P=vadd(W,mv(R6,[p.d6,0,0]));return{S,E,W,P,T:T(mm(R6,Ry(Math.PI/2)),P)}}
+function ik(Tm,p,qp){const z=mv(Tm.R,[0,0,1]);const W=vsub(Tm.t,vmul(z,p.d6));const J1=Math.atan2(W[1],W[0]);const rr=Math.hypot(W[0],W[1])-p.a1,ss=W[2]-p.d1;
+ const D=(rr*rr+ss*ss-p.a2*p.a2-p.a3*p.a3)/(2*p.a2*p.a3);if(Math.abs(D)>1)return null;const J3=-Math.acos(D);const J2=Math.atan2(ss,rr)-Math.atan2(p.a3*Math.sin(J3),p.a2+p.a3*Math.cos(J3));
+ const R3=mm(Rz(J1),Ry(-(J2+J3)));const M=mm(mm(mt(R3),Tm.R),mt(Ry(Math.PI/2)));let J5=Math.acos(Math.max(-1,Math.min(1,M[0][0])));let J4,J6;
+ if(Math.sin(J5)>1e-6){J4=Math.atan2(M[1][0],-M[2][0]);J6=Math.atan2(M[0][1],M[0][2]);const a2=wrapA(J4+Math.PI),c2=wrapA(J6+Math.PI);if(Math.abs(wrapA(a2-qp[3]))<Math.abs(wrapA(J4-qp[3]))){J4=a2;J5=-J5;J6=c2}}
+ else{J4=qp[3];J6=wrapA(Math.atan2(M[2][1],M[1][1])-J4)}
+ return[J1,J2,J3,J4,J5,J6]}
+const toolR=psi=>mm(Rz(psi),Ry(Math.PI));  /* tool ชี้ลง (B = 180) */
+
+/* ---------- scene ---------- */
+const BELT={X:550,Y:-700,Z:250,A:90,B:0,C:0};   /* ConveyorBeltOrigin ใน WCS */
+const BELT_T=fromPose(BELT);
+const BLEN=1400,BW=170,SENSOR_X=200,PART={L:90,W:64,H:50},TRACK_MAX=1150,START_MAX=1000;
+const TRAY={x:120,y:-560,z:150};
+const HOME={p:[380,-260,620],psi:0};
+const TRAY_SLOTS=[[-70,-45],[0,-45],[70,-45],[-70,45],[0,45],[70,45]];
+
+let S;
+function newSim(){
+ S={run:true,beltPos:0,nextSpawn:60,parts:[],pid:0,
+  slots:{PCS_1:{part:null,inUse:false,done:false,exeT:0,iop:null,beltAtExec:0,err:''},PCS_2:{part:null,inUse:false,done:false,exeT:0,iop:null,beltAtExec:0,err:''}},
+  nextSlot:'PCS_1',queue:[],picked:0,missed:0,trayN:0,
+  rob:{q:[0,0,0,0,0,0],frame:'WCS',local:{p:HOME.p.slice(),psi:HOME.psi},move:null,phase:'idle',slot:null,carry:null,target:null,cmd:'',lastW:null},
+  err:'',info:'',infoT:0,labels:$('chkLabels')?$('chkLabels').checked:true};
+ const q=ik(T(toolR(HOME.psi),vadd(HOME.p,[0,0,TOOL])),RP,[0,0,0,0,0,0]);if(q)S.rob.q=q;
+ setBanner();}
+
+/* frames */
+function frameW(n){if(n==='WCS')return T(I3(),[0,0,0]);const sl=S.slots[n];if(!sl||!sl.iop)return T(I3(),[0,0,0]);
+ return tmul(tmul(BELT_T,T(I3(),[S.beltPos-sl.beltAtExec,0,0])),fromPose(sl.iop))}
+function worldOf(F,L){const Fw=frameW(F);return{p:tapp(Fw,L.p),psi:yawOf(Fw.R)+L.psi}}
+const partBeltX=pt=>S.beltPos-pt.spawn;
+function partW(pt){if(pt.state==='carry'){const w=robW();return T(Rz(w.psi),vsub(w.p,[0,0,PART.H]))}
+ if(pt.state==='placed'){const s=TRAY_SLOTS[pt.slotI];return T(Rz(0),[TRAY.x+s[0],TRAY.y+s[1],TRAY.z])}
+ return tmul(BELT_T,T(Rz(pt.yaw*D2R),[partBeltX(pt),pt.y,0]))}
+function robW(){const R=S.rob;if(!R.move||R.move.dwell!=null)return worldOf(R.frame,R.local);
+ const m=R.move,a=worldOf(m.fromF,m.fromL),b=worldOf(m.toF,m.toL),e=smooth(Math.min(1,m.s));
+ return{p:vadd(vmul(a.p,1-e),vmul(b.p,e)),psi:a.psi+wrapA(b.psi-a.psi)*e}}
+
+/* robot program */
+function cmdText(F,L,fb){const P=toPose(T(toolR(L.psi),L.p));
+ return `${fb||'fbMove'} : MC_MoveLinearAbsolute\n  CoordSystem := SMC_COORD_SYSTEM.${F}\n  Position.c  := (${poseStr(P)})`}
+function startMove(F,L,phase,fb){const R=S.rob;const a=robW(),b=worldOf(F,L);const d=vlen(vsub(a.p,b.p))+Math.abs(wrapA(b.psi-a.psi))*120;
+ const vr=+$('vRob').value;R.move={fromF:R.frame,fromL:{p:R.local.p.slice(),psi:R.local.psi},toF:F,toL:L,s:0,dur:Math.max(0.35,d/vr*1.35)};
+ if(R.move.fromF!==R.frame)R.move.fromF=R.frame;
+ /* ช่วงที่ยังเคลื่อนจากที่เดิม robot ยังอยู่ในเฟรมเดิม; เก็บ fromL เป็นค่าในเฟรมเดิม */
+ R.phase=phase;R.cmd=cmdText(F,L,fb);if(F!=='WCS'){S.slots[F].inUse=true}}
+function dwell(t,phase,txt){const R=S.rob;R.move={dwell:t,s:0,dur:t};R.phase=phase;R.cmd=txt}
+const STEPMSG={in:'TCP อยู่เหนือชิ้นงาน และวิ่งตามสายพานแล้ว',down:'ลงถึงชิ้นงาน (ยังอยู่ใน PCS ค่าคงที่ แต่ใน WCS เปลี่ยนตลอด)',grip:'จับชิ้นงานแล้ว',up:'ยกชิ้นงานขึ้น ยังวิ่งตามสายพาน',out:'ถึงเป้าหมายใน WCS แล้ว InUse = FALSE',pdown:'วางลงถาด',release:'ปล่อยชิ้นงาน',pup:'ยกขึ้น พร้อมรับชิ้นถัดไป',home:'กลับตำแหน่งรอ W',s_down:'ลงไปที่ตำแหน่งที่เซนเซอร์เห็น',s_grip:'หนีบ',s_above:'ไปเหนือตำแหน่งที่เซนเซอร์เห็น'};
+function moveDone(){const R=S.rob,m=R.move;R.move=null;
+ if(m.dwell==null){const prev=R.frame;R.frame=m.toF;R.local=m.toL;
+  if(prev!=='WCS'&&m.toF!==prev){const sl=S.slots[prev];sl.inUse=false;sl.part=null;sl.done=false;sl.iop=null}}
+ const ph=R.phase;next(ph);if($('chkStep').checked&&STEPMSG[ph]){S.run=false;updRunBtn();info('ขั้น "'+phaseName(ph)+'" เสร็จ: '+STEPMSG[ph]+' · กด ▶ เพื่อไปต่อ')}}
+function next(ph){const R=S.rob;const sl=R.slot?S.slots[R.slot]:null;
+ switch(ph){
+  case'in':startMove(R.slot,{p:[0,0,0],psi:0},'down');break;
+  case'down':dwell(0.35,'grip','xGripper := TRUE;  (* ปิดหัวจับ *)\n(* robot ยังอยู่ใน '+R.slot+' จึงวิ่งตามสายพาน *)');R.carry=sl.part;sl.part.state='carry';break;
+  case'grip':startMove(R.slot,{p:[0,0,110],psi:0},'up');break;
+  case'up':{const s=TRAY_SLOTS[S.trayN%6];startMove('WCS',{p:[TRAY.x+s[0],TRAY.y+s[1],TRAY.z+PART.H+110],psi:0},'out');break}
+  case'out':{const s=TRAY_SLOTS[S.trayN%6];R.slot=null;startMove('WCS',{p:[TRAY.x+s[0],TRAY.y+s[1],TRAY.z+PART.H],psi:0},'pdown');break}
+  case'pdown':{if(S.trayN%6===0)S.parts=S.parts.filter(p=>p.state!=='placed');const c=R.carry;c.state='placed';c.slotI=S.trayN%6;S.trayN++;S.picked++;R.carry=null;dwell(0.3,'release','xGripper := FALSE;  (* ปล่อยชิ้นงาน *)');break}
+  case'release':startMove('WCS',{p:vadd(R.local.p,[0,0,110]),psi:0},'pup');break;
+  case'pup':case'home':R.phase='idle';R.cmd='(* รอชิ้นงานถัดไป *)';break;
+  case's_above':startMove('WCS',{p:vadd(R.local.p,[0,0,-110]),psi:R.local.psi},'s_down','fbMove');break;
+  case's_down':{const pt=R.target;dwell(0.35,'s_grip','xGripper := TRUE;');const w=robW();let ok=false;
+   if(pt&&pt.state==='belt'){const pw=partW(pt);const top=vadd(pw.t,[0,0,PART.H]);const d=vlen(vsub(top,w.p));if(d<25){ok=true;pt.state='carry';R.carry=pt}else info('พลาด! ชิ้นงานเลื่อนไปแล้ว '+f0(d)+' mm ระหว่างที่ robot เคลื่อนไปหาตำแหน่งเดิมใน WCS')}
+   R.statOk=ok;break}
+  case's_grip':if(R.carry){startMove('WCS',{p:vadd(R.local.p,[0,0,110]),psi:R.local.psi},'up_s')}else{S.missed++;startMove('WCS',{p:HOME.p.slice(),psi:HOME.psi},'home')}break;
+  case'up_s':{const s=TRAY_SLOTS[S.trayN%6];startMove('WCS',{p:[TRAY.x+s[0],TRAY.y+s[1],TRAY.z+PART.H+110],psi:0},'out');break}
+ }}
+function phaseName(p){return({idle:'รอชิ้นงาน',in:'Tracking in',down:'ลงหาชิ้นงาน',grip:'จับ',up:'ยกขึ้น',out:'Tracking out',pdown:'วาง',release:'ปล่อย',pup:'ยกขึ้น',home:'กลับตำแหน่งรอ',s_above:'ไปตำแหน่งเดิมใน WCS',s_down:'ลง',s_grip:'หนีบ',up_s:'ยกขึ้น'})[p]||p}
+function phaseGroup(){const R=S.rob,p=R.phase;if(p==='in')return'in';if(['down','grip','up'].includes(p))return'mv';if(p==='out')return'out';return''}
+
+/* FB: MC_TrackConveyorBelt */
+function execTrack(n,pt){const sl=S.slots[n];if(sl.inUse){sl.err='SMC_AXIS_GROUP_PCS_STILL_IN_USE';return false}
+ sl.iop={X:SENSOR_X+(S.beltPos-pt.latch),Y:pt.y,Z:PART.H,A:pt.yaw,B:0,C:0};sl.beltAtExec=S.beltPos;sl.part=pt;sl.done=true;sl.exeT=0.4;sl.err='';pt.slot=n;return true}
+
+/* ---------- simulation step ---------- */
+function setBanner(){const b=$('banner');if(S.err){b.className='err';b.textContent=S.err}else if(S.info){b.className='info';b.textContent=S.info}else{b.className='';b.textContent=''}}
+function info(t){S.info=t;S.infoT=5;setBanner()}
+function fail(t){S.err=t;S.run=false;updRunBtn();setBanner()}
+function step(dt){const vb=+$('vBelt').value;S.beltPos+=vb*dt;
+ const noT=$('chkNoTrack').checked;
+ /* spawn */
+ if(S.beltPos>=S.nextSpawn){S.parts.push({id:++S.pid,spawn:S.beltPos,y:Math.round((Math.random()*2-1)*55),yaw:Math.round((Math.random()*2-1)*25),state:'belt',seen:false,slot:null});S.nextSpawn=S.beltPos+330+Math.random()*200}
+ /* sensor + belt end */
+ S.beam=false;
+ for(const pt of S.parts){if(pt.state!=='belt')continue;const x=partBeltX(pt);
+  if(Math.abs(x-SENSOR_X)<PART.L/2)S.beam=true;
+  if(!pt.seen&&x>=SENSOR_X){pt.seen=true;pt.latch=S.beltPos-(x-SENSOR_X);S.queue.push(pt)}
+  if(x>BLEN+40){pt.state='gone';S.missed++;if(pt.slot&&S.slots[pt.slot].part===pt&&!S.slots[pt.slot].inUse){const sl=S.slots[pt.slot];sl.part=null;sl.done=false;sl.iop=null}}}
+ S.parts=S.parts.filter(p=>p.state!=='gone');S.queue=S.queue.filter(p=>p.state==='belt');
+ /* register parts (MC_TrackConveyorBelt.Execute) */
+ if(!noT){for(const n of['PCS_1','PCS_2']){const sl=S.slots[n];if(!sl.part&&!sl.inUse){const pt=S.queue.find(p=>!p.slot);if(pt)execTrack(n,pt)}}}
+ for(const n in S.slots){const sl=S.slots[n];if(sl.exeT>0)sl.exeT-=dt}
+ /* robot */
+ const R=S.rob;
+ if(R.phase==='idle'&&!R.move){
+  if(noT){const pt=S.queue.find(p=>!p.tried);if(pt){pt.tried=true;R.target=pt;const pw=partW(pt);const top=vadd(pw.t,[0,0,PART.H]);
+    startMove('WCS',{p:vadd(top,[0,0,110]),psi:yawOf(pw.R)},'s_above');R.cmd='(* ไม่ใช้ tracking: สั่งไปตำแหน่งที่เห็นตอนเซนเซอร์ตรวจจับ *)\n'+R.cmd}}
+  else{const cands=['PCS_1','PCS_2'].map(n=>S.slots[n]).filter(sl=>sl.part&&sl.part.state==='belt').sort((a,b)=>a.part.latch-b.part.latch);
+   for(const sl of cands){const n=sl===S.slots.PCS_1?'PCS_1':'PCS_2';if(partBeltX(sl.part)<START_MAX){R.slot=n;startMove(n,{p:[0,0,110],psi:0},'in',n==='PCS_1'?'fbMoveIn':'fbMoveIn');break}}}}
+ if(R.move){R.move.s+=dt/R.move.dur;if(R.move.s>=1){R.move.s=1;moveDone()}}
+ if(R.slot&&['in','down','grip','up'].includes(R.phase)){const sl=S.slots[R.slot];if(sl.part&&partBeltX(sl.part)>TRACK_MAX&&R.phase!=='up'){fail('ไล่ไม่ทัน: ชิ้นงานเลยระยะเอื้อมของ robot (belt X > '+TRACK_MAX+' mm) · ลองลดความเร็วสายพานหรือเพิ่มความเร็ว robot แล้วกด ↺ เริ่มใหม่');return}}
+ /* IK */
+ const w=robW();const q=ik(T(toolR(w.psi),vadd(w.p,[0,0,TOOL])),RP,R.q);
+ if(!q){fail('ตำแหน่งเกินระยะเอื้อมของ robot (ในเครื่องจริงจะเกิด error ของ axis group) · กด ↺ เริ่มใหม่');return}
+ R.q=q;
+ if(S.infoT>0){S.infoT-=dt;if(S.infoT<=0){S.info='';setBanner()}}}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),g=cv.getContext('2d'),wrapEl=$('cvwrap');let W=600,H=400;const DPR=Math.min(2,window.devicePixelRatio||1);
+function resize(){W=wrapEl.clientWidth||600;H=Math.round(Math.max(300,Math.min(document.body.classList.contains('wide')?Math.max(480,innerHeight-300):520,W*0.62)));cv.width=W*DPR;cv.height=H*DPR;cv.style.height=H+'px';g.setTransform(DPR,0,0,DPR,0,0)}
+resize();try{new ResizeObserver(resize).observe(wrapEl)}catch(e){window.addEventListener('resize',resize)}
+const VIEW={th:0.95,ph:0.55,zoom:0.88,c:[330,-20,180]};const DIST=3500;
+function pj(p){const dx=p[0]-VIEW.c[0],dy=p[1]-VIEW.c[1],dz=p[2]-VIEW.c[2],ct=Math.cos(VIEW.th),st=Math.sin(VIEW.th),cp=Math.cos(VIEW.ph),sp=Math.sin(VIEW.ph);
+ const xr=dx*ct+dy*st,yr=-dx*st+dy*ct,up=dz*cp+yr*sp,d=yr*cp-dz*sp;const k=Math.min(W,H*1.45)/1750*VIEW.zoom*DIST/Math.max(300,DIST+d);return{x:W/2+xr*k,y:H*0.56-up*k,k,d}}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COL={};const readCols=()=>{COL={fg:css('--fg'),mut:css('--mut'),bd:css('--bd2'),fx:css('--fx'),fy:css('--fy'),fz:css('--fz'),acc:css('--acc')}};readCols();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols)}catch(e){}
+function line(a,b,col,w){const A=pj(a),B=pj(b);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke()}
+function dline(a,b,col,w){g.setLineDash([6,5]);line(a,b,col,w||1.6);g.setLineDash([])}
+function poly(ps,fill,stroke,lw){g.beginPath();ps.forEach((p,i)=>{const q=pj(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke()}}
+function dot(p,r,col){const q=pj(p);g.fillStyle=col;g.beginPath();g.arc(q.x,q.y,Math.max(2,r*q.k),0,7);g.fill()}
+function label(p,s,hl,dy){if(!S.labels)return;const q=pj(p);q.y+=dy||0;g.font='500 12px "IBM Plex Sans Thai",sans-serif';const w=g.measureText(s).width+12;g.fillStyle=hl?'#185FA5':'rgba(255,255,255,0.93)';g.fillRect(q.x-w/2,q.y-10,w,20);g.fillStyle=hl?'#fff':'#2C2C2A';g.textAlign='center';g.textBaseline='middle';g.fillText(s,q.x,q.y+1)}
+function arrow(o,d,len,col,w){const b=vadd(o,vmul(d,len));line(o,b,col,w);const A=pj(o),B=pj(b);const an=Math.atan2(B.y-A.y,B.x-A.x),hs=6+w*1.5;g.fillStyle=col;g.beginPath();g.moveTo(B.x,B.y);g.lineTo(B.x-hs*Math.cos(an-0.4),B.y-hs*Math.sin(an-0.4));g.lineTo(B.x-hs*Math.cos(an+0.4),B.y-hs*Math.sin(an+0.4));g.closePath();g.fill()}
+function drawFrame(Tw,len,name,alpha,hl,dy){g.globalAlpha=alpha;const o=Tw.t;const w=hl?3.6:2.2;const L=hl?len*1.3:len;arrow(o,mv(Tw.R,[1,0,0]),L,COL.fx,w);arrow(o,mv(Tw.R,[0,1,0]),L,COL.fy,w);arrow(o,mv(Tw.R,[0,0,1]),L,COL.fz,w);g.globalAlpha=1;if(name)label(vadd(o,[0,0,-40]),name,hl,dy)}
+function box(Tw,x0,x1,y0,y1,z0,z1,cols,stroke){const c=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]].map(p=>tapp(Tw,p));
+ const F=[[4,5,6,7,0],[0,1,5,4,1],[1,2,6,5,2],[2,3,7,6,1],[3,0,4,7,2],[0,3,2,1,3]];
+ F.map(f=>({f,d:pj(vmul(vadd(vadd(c[f[0]],c[f[1]]),vadd(c[f[2]],c[f[3]])),0.25)).d})).sort((a,b)=>b.d-a.d).forEach(o=>poly(o.f.slice(0,4).map(i=>c[i]),cols[o.f[4]],stroke))}
+const HL=new Set();
+function drawConveyor(){const B=BELT_T;const z0=-BELT.Z;
+ [[60,-BW+10],[60,BW-10],[BLEN-60,-BW+10],[BLEN-60,BW-10],[BLEN/2,-BW+10],[BLEN/2,BW-10]].forEach(l=>line(tapp(B,[l[0],l[1],-50]),tapp(B,[l[0],l[1],z0]),'#888780',4));
+ box(B,-30,BLEN+30,-BW-14,BW+14,-55,-8,['#5F5E5A','#4a4945','#55544f','#4a4945','#55544f','#3a3936'],'#2C2C2A');
+ poly([[0,-BW,0],[BLEN,-BW,0],[BLEN,BW,0],[0,BW,0]].map(p=>tapp(B,p)),'#3d3d3a','#2C2C2A');
+ g.globalAlpha=0.5;for(let i=0;i<=BLEN/100+1;i++){const x=((i*100+S.beltPos)%(BLEN+100)+(BLEN+100))%(BLEN+100)-50;if(x<0||x>BLEN)continue;line(tapp(B,[x,-BW,0.5]),tapp(B,[x,BW,0.5]),'#888780',1.2)}g.globalAlpha=1;
+ /* tracking window */
+ g.globalAlpha=0.18;poly([[SENSOR_X,-BW,1],[TRACK_MAX,-BW,1],[TRACK_MAX,BW,1],[SENSOR_X,BW,1]].map(p=>tapp(B,p)),'#378ADD');g.globalAlpha=1;
+ /* sensor */
+ const s1=tapp(B,[SENSOR_X,BW+40,0]),s2=tapp(B,[SENSOR_X,-BW-40,0]);
+ line(tapp(B,[SENSOR_X,BW+40,-55]),vadd(s1,[0,0,70]),'#2C2C2A',6);line(tapp(B,[SENSOR_X,-BW-40,-55]),vadd(s2,[0,0,70]),'#2C2C2A',6);
+ dline(vadd(s1,[0,0,30]),vadd(s2,[0,0,30]),S.beam?'#E24B4A':'rgba(226,75,74,0.45)',S.beam?3:1.6);
+ label(vadd(s2,[0,0,105]),'เซนเซอร์ (belt X = '+SENSOR_X+')',false);
+ /* direction arrow */
+ arrow(tapp(B,[BLEN-260,0,2]),mv(B.R,[1,0,0]),180,'#EF9F27',4);}
+function drawTray(){const legs=[[-130,-95],[130,-95],[130,95],[-130,95]];const Tt=T(I3(),[TRAY.x,TRAY.y,TRAY.z]);
+ legs.forEach(l=>{const a=tapp(Tt,[l[0]*0.9,l[1]*0.9,0]);line(a,[a[0],a[1],0],'#888780',3)});poly(legs.map(l=>tapp(Tt,[l[0],l[1],0])),'rgba(93,202,165,0.75)','#444441');label(tapp(Tt,[0,-135,-30]),'ถาดวาง (WCS)')}
+function drawPart(pt){const Tw=partW(pt);const sel=S.rob.carry===pt||(pt.slot&&S.slots[pt.slot].part===pt);
+ box(Tw,-PART.L/2,PART.L/2,-PART.W/2,PART.W/2,0,PART.H,sel?['#F0997B','#D85A30','#c25228','#D85A30','#c25228','#993C1D']:['#FAC775','#EF9F27','#d98c1f','#EF9F27','#d98c1f','#BA7517'],'#633806')}
+function drawRobot(){const q=S.rob.q;const f=fk(q,RP);const B0=[0,0,0],B1=[0,0,RP.d1*0.55];
+ const disc=[];for(let i=0;i<28;i++){const a=i/28*2*Math.PI;disc.push([170*Math.cos(a),170*Math.sin(a),0])}poly(disc,'#5F5E5A','#2C2C2A');
+ const L=(a,b,w,c)=>{const k=pj(vmul(vadd(a,b),0.5)).k;line(a,b,c,Math.max(3,w*k))};
+ L(B0,B1,190,'#888780');L(B1,f.S,150,'#EF9F27');L(f.S,f.E,110,'#EF9F27');L(f.E,f.W,85,'#EF9F27');L(f.W,f.P,45,'#444441');
+ dot(f.S,70,'#444441');dot(f.E,55,'#444441');dot(f.W,42,'#444441');
+ const z=mv(f.T.R,[0,0,1]),x=mv(f.T.R,[1,0,0]);const tc=vadd(f.P,vmul(z,TOOL));L(f.P,vadd(f.P,vmul(z,TOOL*0.55)),34,'#5F5E5A');
+ const open=S.rob.carry?PART.W/2+4:PART.W/2+22;[-1,1].forEach(sg=>{const a=vadd(vadd(f.P,vmul(z,TOOL*0.55)),vmul(x,0)),bx=vmul(mv(f.T.R,[0,1,0]),sg*open);L(vadd(a,bx),vadd(tc,bx),12,'#2C2C2A')});
+ return tc}
+function draw(){g.clearRect(0,0,W,H);const hl=n=>HL.has(n);
+ g.globalAlpha=0.5;for(let x=-600;x<=1200;x+=100)line([x,-900,0],[x,900,0],COL.bd,0.8);for(let y=-900;y<=900;y+=100)line([-600,y,0],[1200,y,0],COL.bd,0.8);g.globalAlpha=1;
+ drawTray();drawConveyor();
+ const R=S.rob;
+ S.parts.filter(p=>p.state!=='carry').forEach(drawPart);
+ /* InitialObjectPosition */
+ for(const n of['PCS_1','PCS_2']){const sl=S.slots[n];if(!sl.iop)continue;const Fw=frameW(n);
+  if(hl('iop')){const o=tapp(BELT_T,[S.beltPos-sl.beltAtExec,0,0]);dline(BELT_T.t,o,'#7F77DD',2);dline(o,Fw.t,'#7F77DD',2.4);label(vmul(vadd(o,Fw.t),0.5),'InitialObjectPosition + ระยะสายพาน',true,-14)}}
+ drawRobot();if(R.carry)drawPart(R.carry);
+ /* frames */
+ const dim=HL.size?0.35:1;
+ drawFrame(T(I3(),[0,0,0]),170,'WCS = MCS',hl('WCS')?1:dim,hl('WCS'),20);
+ drawFrame(BELT_T,190,'ConveyorBeltOrigin',hl('BELT')?1:dim,hl('BELT'),20);
+ for(const n of['PCS_1','PCS_2']){const sl=S.slots[n];if(!sl.iop)continue;const act=R.slot===n;drawFrame(frameW(n),95,n+(sl.inUse?' (InUse)':''),hl('PCS')||act?1:dim,hl('PCS')||act,n==='PCS_1'?-62:-86)}
+ const w=robW();drawFrame(T(toolR(w.psi),w.p),75,null,hl('TCS')?1:dim*0.9,hl('TCS'));if(hl('TCS'))label(vadd(w.p,[0,0,-90]),'TCS',true);
+ if(hl('HOME')){dot(HOME.p,14,'#7F77DD');label(vadd(HOME.p,[0,0,70]),'W ตำแหน่งรอ (WCS)',true)}
+ if(!S.run&&!S.err){g.font='600 13px "IBM Plex Sans Thai",sans-serif';g.fillStyle=COL.mut;g.textAlign='right';g.textBaseline='bottom';g.fillText('⏸ หยุดอยู่',W-12,H-10)}}
+
+/* ---------- readouts ---------- */
+const pin=(v,e)=>`<span class="pin ${e?'e':v?'t':''}">${e?'ERR':v?'TRUE':'FALSE'}</span>`;
+function fbBlock(n,inst){const sl=S.slots[n];const pw=sl.iop?toPose(frameW(n)):null;
+ return `<div class="blk"><h4>${inst} : MC_TrackConveyorBelt <span class="mut">(${n})</span></h4>
+ <div class="fb"><span>Execute</span><span class="o">${pin(sl.exeT>0)}</span><span>Done</span><span class="o">${pin(sl.done)}</span><span>InUse</span><span class="o">${pin(sl.inUse)}</span><span>Error</span><span class="o">${pin(false,!!sl.err)}</span></div>
+ <div class="small mut" style="margin-top:4px">InitialObjectPosition</div><div class="mono small">${sl.iop?`X ${f1(sl.iop.X)}, Y ${f1(sl.iop.Y)}, Z ${f1(sl.iop.Z)}, A ${f1(sl.iop.A)}`:'—'}</div>
+ <div class="small mut">${n} ใน WCS ตอนนี้</div><div class="mono small">${pw?`X ${f1(pw.X)}, Y ${f1(pw.Y)}, Z ${f1(pw.Z)}, A ${f1(pw.A)}`:'— (ยังไม่ได้ Execute)'}</div>
+ ${sl.err?`<div class="small" style="color:var(--danger)">${sl.err}</div>`:''}</div>`}
+let roT=0;
+function updRO(){const R=S.rob;const w=robW();const tw=toPose(T(toolR(w.psi),w.p));const inF=R.move&&R.move.dwell==null?R.move.toF:R.frame;
+ let tl='';if(inF!=='WCS'&&S.slots[inF].iop){const Lp=toPose(tmul(tinv(frameW(inF)),T(toolR(w.psi),w.p)));tl=`<div class="small mut" style="margin-top:4px">TCP ใน <span class="key">${inF}</span> (ค่าคงที่ระหว่าง tracking)</div><div class="mono small">${poseStr(Lp)}</div>`}
+ $('ro').innerHTML=`<div class="blk"><h4>แกนสายพาน <span class="mono">Conveyor</span> (AXIS_REF_SM3)</h4>
+  <div class="fb"><span>fActPosition</span><span class="o">${f1(S.beltPos)} mm</span><span>fActVelocity</span><span class="o">${f0(+$('vBelt').value)} mm/s</span></div>
+  <div class="small mut" style="margin-top:4px">หยิบได้ ${S.picked} · หลุดไป/พลาด ${S.missed}</div>
+  <div class="small mut">ConveyorBeltOrigin</div><div class="mono small">${poseStr(BELT)}</div></div>
+  ${fbBlock('PCS_1','fbTrack1')}${fbBlock('PCS_2','fbTrack2')}
+  <div class="blk" style="grid-column:1/-1"><h4>Robot · ขั้น: <span class="key">${phaseName(R.phase)}</span></h4>
+  <div class="cmd">${R.cmd||'(* รอชิ้นงาน *)'}</div>
+  <div class="small mut" style="margin-top:4px">TCP ใน WCS</div><div class="mono small">${poseStr(tw)}</div>${tl}</div>`;
+ const pg=phaseGroup();$('phaseTag').textContent=$('chkNoTrack').checked?'โหมดไม่ใช้ tracking':(pg==='in'?'① Tracking in':pg==='mv'?'② Tracking movement':pg==='out'?'③ Tracking out':'รอชิ้นงาน');
+ document.querySelectorAll('.ph[data-ph]').forEach(e=>e.classList.toggle('act',e.dataset.ph===pg))}
+
+/* ---------- slides ---------- */
+const CODE=`PROGRAM PRG_ConveyorTracking
+VAR
+    fbTrack   : MC_TrackConveyorBelt;
+    fbMove    : MC_MoveLinearAbsolute;
+    rtSensor  : R_TRIG;
+    tonGrip   : TON;
+    cbOrigin  : MC_COORD_REF := (X:=550, Y:=-700, Z:=250, A:=90, B:=0, C:=0);
+    objPos    : MC_COORD_REF;           (* ตำแหน่งชิ้นงานเทียบกับสายพาน *)
+    posTarget : SMC_POS_REF;
+    eCoord    : SMC_COORD_SYSTEM;
+    lrLatch   : LREAL;                  (* ตำแหน่งสายพานตอนเซนเซอร์เห็น *)
+    lrCamY, lrCamAngle : LREAL;         (* จากกล้อง (ถ้าไม่มีให้เป็น 0) *)
+    xSensor, xGripper  : BOOL;
+    xTrackExe, xMoveExe : BOOL;
+    iState    : INT;
+END_VAR
+VAR CONSTANT
+    SENSOR_X  : LREAL := 200;           (* ตำแหน่งเซนเซอร์บนแกน X ของสายพาน *)
+    PART_H    : LREAL := 50;            (* ความสูงชิ้นงาน *)
+END_VAR
+
+(* เรียก FB ทุกรอบ เพื่อให้ InUse อัปเดตตลอด *)
+fbTrack(AxisGroup := Robot, ConveyorBelt := Conveyor, Execute := xTrackExe,
+        ConveyorBeltOrigin := cbOrigin, InitialObjectPosition := objPos,
+        CoordSystem := SMC_COORD_SYSTEM.PCS_1);
+fbMove(AxisGroup := Robot, Execute := xMoveExe, Position := posTarget,
+       CoordSystem := eCoord, Velocity := 500, Acceleration := 5000,
+       Deceleration := 5000, Jerk := 50000);
+rtSensor(CLK := xSensor);
+tonGrip(IN := (iState = 41) OR (iState = 81), PT := T#300MS);
+
+CASE iState OF
+0:  (* รอเซนเซอร์ แล้วจำตำแหน่งสายพาน (ใช้ MC_TouchProbe จะแม่นกว่า) *)
+    IF rtSensor.Q THEN
+        lrLatch := Conveyor.fActPosition;
+        iState := 10;
+    END_IF
+
+10: (* ลงทะเบียนชิ้นงาน: PCS_1 ต้องว่าง (InUse = FALSE) *)
+    IF NOT fbTrack.InUse THEN
+        objPos.X := SENSOR_X + (Conveyor.fActPosition - lrLatch);
+        objPos.Y := lrCamY;   objPos.Z := PART_H;
+        objPos.A := lrCamAngle; objPos.B := 0; objPos.C := 0;
+        xTrackExe := TRUE;
+        iState := 11;
+    END_IF
+11: IF fbTrack.Done THEN xTrackExe := FALSE; iState := 20; END_IF
+    IF fbTrack.Error THEN iState := 999; END_IF
+
+20: (* ① Tracking in: เหนือชิ้นงาน 110 mm ใน PCS_1, tool ชี้ลง *)
+    eCoord := SMC_COORD_SYSTEM.PCS_1;
+    posTarget.c.X := 0; posTarget.c.Y := 0; posTarget.c.Z := 110;
+    posTarget.c.A := 0; posTarget.c.B := 180; posTarget.c.C := 0;
+    xMoveExe := TRUE;  iState := 21;
+21: IF fbMove.Done THEN xMoveExe := FALSE; iState := 30; END_IF
+
+30: (* ② Tracking movement: ลงไปที่ผิวบนของชิ้นงาน *)
+    posTarget.c.Z := 0;
+    xMoveExe := TRUE;  iState := 31;
+31: IF fbMove.Done THEN xMoveExe := FALSE; iState := 40; END_IF
+
+40: xGripper := TRUE;  iState := 41;
+41: IF tonGrip.Q THEN iState := 50; END_IF
+
+50: posTarget.c.Z := 110;               (* ยกขึ้น ยังอยู่ใน PCS_1 *)
+    xMoveExe := TRUE;  iState := 51;
+51: IF fbMove.Done THEN xMoveExe := FALSE; iState := 60; END_IF
+
+60: (* ③ Tracking out: ไปเหนือถาดใน WCS *)
+    eCoord := SMC_COORD_SYSTEM.WCS;
+    posTarget.c.X := 120; posTarget.c.Y := -560; posTarget.c.Z := 310;
+    posTarget.c.A := 0;   posTarget.c.B := 180;  posTarget.c.C := 0;
+    xMoveExe := TRUE;  iState := 61;
+61: IF fbMove.Done THEN xMoveExe := FALSE; iState := 70; END_IF
+    (* พอถึงเป้าหมายใน WCS แล้ว fbTrack.InUse จะเป็น FALSE *)
+
+70: posTarget.c.Z := 200;               (* วางลงถาด *)
+    xMoveExe := TRUE;  iState := 71;
+71: IF fbMove.Done THEN xMoveExe := FALSE; iState := 80; END_IF
+
+80: xGripper := FALSE; iState := 81;
+81: IF tonGrip.Q THEN iState := 90; END_IF
+
+90: posTarget.c.Z := 310;
+    xMoveExe := TRUE;  iState := 91;
+91: IF fbMove.Done THEN xMoveExe := FALSE; iState := 0; END_IF
+
+999: ; (* จัดการ error: ดู fbTrack.ErrorID / fbMove.ErrorID *)
+END_CASE`;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const PHASES=`<div class="phases"><div class="ph" data-ph="in"><b>① Tracking in</b>WCS → PCS<br><span class="small">ไล่ตามจนถึงชิ้นงาน</span></div><div class="ph" data-ph="mv"><b>② Tracking movement</b>PCS → PCS เดิม<br><span class="small">ลง จับ ยก ขณะวิ่งตาม</span></div><div class="ph" data-ph="out"><b>③ Tracking out</b>PCS → WCS<br><span class="small">ถึงเป้าแล้วเลิกตาม</span></div></div>`;
+const SLIDES=[
+{t:'1 · ทำไมต้อง Conveyor Tracking',hl:[],run:{noTrack:false},h:`
+<p>สายพานไม่หยุดรอ robot ถ้าสั่ง robot ไปที่ตำแหน่งที่เซนเซอร์เห็นชิ้นงาน (ค่าคงที่ใน WCS) พอ robot ไปถึง ชิ้นงานก็เลื่อนไปแล้ว</p>
+<div class="acts"><button data-act="notrack">ลองดู: ไม่ใช้ tracking</button><button class="pri" data-act="track">ใช้ MC_TrackConveyorBelt</button></div>
+<div class="tip"><b>MC_TrackConveyorBelt</b> สร้างระบบพิกัดชิ้นงาน (PCS_1 หรือ PCS_2) ที่<b>วิ่งไปพร้อมสายพาน</b> แล้วเราสั่ง robot เคลื่อนที่ใน PCS นั้น SoftMotion จะบวกการเคลื่อนของสายพานเข้ากับคำสั่งให้เอง</div>
+<p class="small mut">งานจริง: หยิบขนม ขวด หรือชิ้นส่วนจากสายพานไปลงกล่องหรือถาด, ทากาวตามขอบชิ้นงานที่วิ่งอยู่, ติดฉลาก</p>`},
+{t:'2 · ภาพรวม: 3 ช่วงของการ tracking',hl:['PCS'],h:`
+<p>ดูกล่องด้านล่าง กรอบที่เป็นสีฟ้าคือช่วงที่ robot ในภาพกำลังทำอยู่</p>${PHASES}
+<ul><li><b>Tracking in:</b> สั่งจาก WCS ไปตำแหน่งใน PCS พอถึงแล้ว robot จะวิ่งตาม PCS</li>
+<li><b>Tracking movement:</b> สั่งไปตำแหน่งอื่นใน PCS เดิม คำสั่งกับการเคลื่อนของสายพาน<b>ซ้อนกัน</b></li>
+<li><b>Tracking out:</b> สั่งไปตำแหน่งใน WCS พอถึงเป้าหมายแล้ว robot ไม่ขึ้นกับสายพานอีก</li></ul>
+<div class="note">ตัว FB <b>ไม่ได้สั่ง robot ให้เคลื่อนที่</b> มันแค่ "ประกาศ" ว่า PCS_1 อยู่ที่ไหนและวิ่งอย่างไร การเคลื่อนที่เริ่มเมื่อเราสั่ง MC_MoveLinearAbsolute ที่ CoordSystem := PCS_1</div>`},
+{t:'3 · ConveyorBeltOrigin: สายพานอยู่ตรงไหนใน WCS',hl:['BELT','WCS'],h:`
+<p>เป็นค่า <code>MC_COORD_REF</code> บอกตำแหน่งและทิศของสายพาน<b>เทียบกับ WCS</b> เพื่อสร้าง "เฟรมสายพาน"</p>
+<table class="t"><tr><th>ค่า</th><th>ในตัวอย่าง</th><th>ความหมาย</th></tr>
+<tr><td class="mono">X, Y</td><td class="mono">550, −700</td><td>จุดเริ่มต้นของสายพาน (ตรงที่เป็น 0 ของแกน X สายพาน)</td></tr>
+<tr><td class="mono">Z</td><td class="mono">250</td><td>ความสูงผิวสายพาน</td></tr>
+<tr><td class="mono">A, B, C</td><td class="mono">90, 0, 0</td><td>ZYZ เหมือน MC_SetCoordinateTransform · A = 90 หมุนให้ X ของสายพานชี้ไปทาง +Y ของ WCS</td></tr></table>
+<div class="note"><b>กฎสำคัญ:</b> แกน <b>X ของ ConveyorBeltOrigin ต้องชี้ไปทางที่สายพานวิ่ง</b> (ลูกศรสีส้มในภาพ) ถ้าตั้งกลับด้าน robot จะวิ่งสวนทางกับชิ้นงาน</div>
+<p class="small mut">หาค่าจริง: jog TCP ไปแตะจุดเริ่มต้นสายพานและอีกจุดตามแนวสายพาน แล้วคำนวณมุม A จากสองจุดนั้น (หรือใช้วิธีสอน 3 จุดเหมือนตั้ง PCS)</p>`},
+{t:'4 · แกนสายพาน: ConveyorBelt (AXIS_REF_SM3)',hl:['BELT'],h:`
+<p>FB อ่าน<b>ตำแหน่งของแกนสายพาน</b>เพื่อรู้ว่าสายพานเดินไปเท่าไรแล้ว แกนนี้เป็น SoftMotion axis ได้ทั้งแบบ servo ที่ขับสายพาน หรือ encoder ที่วัดสายพาน</p>
+<ul><li>หน่วยของแกนต้องเป็น <b>mm ของผิวสายพาน</b> (ตั้ง scaling ให้ถูก) ไม่อย่างนั้น robot จะวิ่งเร็วหรือช้ากว่าชิ้นงาน</li>
+<li>ถ้าตอนเริ่ม FB แกนมี <code>bRegulatorOn</code> = TRUE จะใช้ค่า<b>สั่ง (set)</b> ถ้าไม่ใช่จะใช้ค่า<b>จริง (actual)</b></li>
+<li>FB <b>ไม่ชดเชย dead time</b> ถ้าใช้ encoder ให้ต่อผ่าน <b>Logical Axis</b> ที่ชดเชย dead time และกรอง noise ได้</li></ul>
+<p>ดูค่า <code>fActPosition</code> ในกล่อง "แกนสายพาน" ใต้ภาพ ลองเลื่อนความเร็วสายพานแล้วดูค่าที่เปลี่ยน</p>`},
+{t:'5 · InitialObjectPosition: ชิ้นงานอยู่ตรงไหนบนสายพาน',hl:['iop','BELT','PCS'],h:`
+<p>เป็นค่า <code>MC_COORD_REF</code> บอกตำแหน่งและมุมของชิ้นงาน<b>เทียบกับเฟรมสายพาน</b> ณ ตอนที่ Execute</p>
+<table class="t"><tr><th>ค่า</th><th>ได้มาจาก</th></tr>
+<tr><td class="mono">X</td><td>ตำแหน่งเซนเซอร์บนสายพาน (200) <b>+ ระยะที่สายพานเดินไป</b>ตั้งแต่เซนเซอร์เห็นจนถึงตอน Execute</td></tr>
+<tr><td class="mono">Y, A</td><td>จากกล้อง (ชิ้นงานเยื้องไปข้างและเอียงกี่องศา) ถ้าใช้แค่เซนเซอร์ให้เป็น 0</td></tr>
+<tr><td class="mono">Z</td><td>ความสูงชิ้นงาน 50 → origin ของ PCS อยู่ที่<b>ผิวบน</b>ของชิ้นงาน สั่ง Z = 0 คือแตะผิวบนพอดี</td></tr></table>
+<div class="formula">objPos.X := SENSOR_X + (Conveyor.fActPosition − lrLatch);</div>
+<div class="tip">ในภาพ: เส้นประสีม่วงคือ ConveyorBeltOrigin → ระยะที่สายพานเดิน → PCS บนชิ้นงาน</div>`},
+{t:'6 · Execute แล้วได้ PCS ที่วิ่งตามสายพาน',hl:['PCS','BELT'],h:`
+<p>เมื่อ <code>Execute</code> ขอบขาขึ้น FB จะตั้ง PCS ตามชื่อใน <code>CoordSystem</code> (PCS_1 หรือ PCS_2) แล้ว <code>Done</code> = TRUE</p>
+<div class="formula">PCS(t) = ConveyorBeltOrigin · เลื่อน X ไป Δs(t) · InitialObjectPosition<br>Δs(t) = ตำแหน่งแกนสายพานตอนนี้ − ตอน Execute</div>
+<p class="small mut">(สูตรนี้เขียนเพื่ออธิบายแนวคิด ภายใน FB ใช้ SMC_SetDynCoordTransformEx)</p>
+<table class="t"><tr><th>ขา</th><th>ชนิด</th><th>หน้าที่</th></tr>
+<tr><td class="mono">AxisGroup</td><td class="mono">AXIS_GROUP_REF_SM3</td><td>กลุ่มแกน robot</td></tr>
+<tr><td class="mono">ConveyorBelt</td><td class="mono">AXIS_REF_SM3</td><td>แกนสายพาน</td></tr>
+<tr><td class="mono">Execute</td><td class="mono">BOOL</td><td>เริ่มที่ขอบขาขึ้น</td></tr>
+<tr><td class="mono">ConveyorBeltOrigin</td><td class="mono">MC_COORD_REF</td><td>เฟรมสายพานใน WCS (X = ทิศวิ่ง)</td></tr>
+<tr><td class="mono">InitialObjectPosition</td><td class="mono">MC_COORD_REF</td><td>ชิ้นงานเทียบกับสายพาน</td></tr>
+<tr><td class="mono">CoordSystem</td><td class="mono">SMC_COORD_SYSTEM</td><td>PCS_1 หรือ PCS_2</td></tr>
+<tr><td class="mono">Done / Busy</td><td class="mono">BOOL</td><td>ตั้ง PCS สำเร็จ / ยังทำอยู่</td></tr>
+<tr><td class="mono">InUse</td><td class="mono">BOOL</td><td>robot ยังใช้ PCS นี้อยู่ (ดูสไลด์ 9)</td></tr>
+<tr><td class="mono">Error / ErrorID</td><td class="mono">BOOL / SMC_ERROR</td><td>เกิดข้อผิดพลาด</td></tr></table>
+<div class="note">ต้อง<b>เรียก FB ทุกรอบ</b> (ไม่ใช่เรียกเฉพาะตอน Execute) ไม่อย่างนั้น InUse จะไม่อัปเดต</div>`},
+{t:'7 · ① Tracking in: สั่ง robot เข้าไปใน PCS',hl:['PCS','TCS'],h:`${PHASES}
+<p>ใช้ <code>MC_MoveLinearAbsolute</code> ตั้ง <code>CoordSystem := PCS_1</code> แล้วใส่ตำแหน่ง<b>เทียบกับชิ้นงาน</b> ไม่ต้องคำนวณเองว่าชิ้นงานจะอยู่ที่ไหนตอน robot ไปถึง</p>
+<div class="formula">posTarget.c := (X 0, Y 0, Z 110, A 0, B 180, C 0)<br><span class="mut">→ เหนือผิวบนชิ้นงาน 110 mm, tool ชี้ลง (B 180)</span></div>
+<ul><li>ระหว่างทาง SoftMotion จะผสมการเคลื่อนจากเฟรมเดิม (WCS) ไปเฟรมใหม่ (PCS) พอถึงเป้าก็วิ่งตาม PCS</li>
+<li><code>InUse</code> เป็น TRUE <b>ตั้งแต่สั่ง</b>เคลื่อนที่เข้า PCS</li>
+<li>ความเร็วของ path ต้อง<b>มากกว่าความเร็วสายพาน</b> ไม่อย่างนั้นไล่ไม่ทัน</li></ul>
+<div class="acts"><button data-act="stepOn">เปิด "หยุดทีละขั้น"</button></div>`},
+{t:'8 · ② Tracking movement: ทำงานบนชิ้นงานที่วิ่งอยู่',hl:['PCS','TCS'],h:`${PHASES}
+<p>ระหว่างลง จับ และยก ให้สั่งทุกตำแหน่งใน <b>PCS_1 เดิม</b> คำสั่งของเรากับการเคลื่อนของสายพานจะซ้อนกัน</p>
+<div class="formula">ลง:  posTarget.c.Z := 0;    (* แตะผิวบน *)<br>จับ: xGripper := TRUE;    (* robot ยังวิ่งตาม *)<br>ยก:  posTarget.c.Z := 110;</div>
+<div class="okb"><b>สังเกตใต้ภาพ:</b> "TCP ใน PCS_1" คงที่ (เช่น Z 0.0) ในขณะที่ "TCP ใน WCS" เปลี่ยนตลอดเพราะชิ้นงานกำลังวิ่ง นี่คือสิ่งที่ tracking ทำให้เรา</div>
+<p class="small mut">ถ้าเปิดหยุดทีละขั้นไว้ ภาพจะหยุดทั้งหมด (รวมสายพาน) เพื่อให้อ่านค่าได้</p>`},
+{t:'9 · ③ Tracking out และขา InUse',hl:['PCS','WCS'],h:`${PHASES}
+<p>สั่ง <code>MC_MoveLinearAbsolute</code> ไปตำแหน่งใน <b>WCS</b> (เหนือถาด) พอ robot <b>ถึงเป้าหมาย</b> แล้ว จะเลิกตามสายพาน และ <code>InUse</code> = FALSE</p>
+<table class="t"><tr><th>InUse</th><th>เกิดเมื่อ</th></tr>
+<tr><td>→ TRUE</td><td>สั่งเคลื่อนที่ไปตำแหน่งใน PCS นั้น</td></tr>
+<tr><td>→ FALSE</td><td>ถึงเป้าหมายของการเคลื่อนที่ไประบบพิกัดอื่น</td></tr></table>
+<div class="note">ถ้า Execute ใหม่ขณะ <code>InUse</code> = TRUE จะได้ error <b>SMC_AXIS_GROUP_PCS_STILL_IN_USE</b> → ต้องรอ InUse = FALSE ก่อนลงทะเบียนชิ้นถัดไปใน PCS เดียวกัน</div>
+<div class="tip"><b>เทคนิค:</b> ใช้ FB สองตัวสลับกัน (fbTrack1 → PCS_1, fbTrack2 → PCS_2) ระหว่างที่ robot ยังทำงานใน PCS_1 ก็ลงทะเบียนชิ้นถัดไปใน PCS_2 ได้เลย ในภาพจำลองนี้ทำแบบนั้น ดูกล่อง fbTrack1 / fbTrack2</div>`},
+{t:'10 · ตัวอย่างโปรแกรม ST',hl:[],h:`
+<p class="small">โปรแกรมเต็มแบบ PCS เดียว ใช้ลำดับเดียวกับภาพจำลอง (ตัวแปร <code>Robot</code> = Axis Group, <code>Conveyor</code> = แกนสายพาน)</p>
+<div class="acts"><button class="sm" id="copyCode">คัดลอกโค้ด</button></div>
+<pre>${esc(CODE)}</pre>
+<div class="tip">แต่ละ move แยกเป็น 2 state (สั่ง / รอ Done) เพื่อให้ Execute ได้ขอบขาขึ้นใหม่ทุกครั้ง</div>`},
+{t:'11 · ข้อควรระวังและวิธีแก้ปัญหา',hl:[],h:`
+<ul><li><b>Limit ของแกนต้องพอทั้งสองอย่าง:</b> ความเร็วที่ใช้ตามสายพาน + การเคลื่อนที่ที่สั่งเพิ่ม ถ้าสายพานเร็ว แกนอาจหมดแรงตั้งแต่แค่ตามสายพาน</li>
+<li><b>Path dynamics</b> (Velocity, Acceleration ของ MoveLinear) ตอน tracking in ต้องมากกว่า dynamics ของสายพาน</li>
+<li><b>Error ที่พบบ่อย:</b> SMC_AXIS_GROUP_MAX_AXIS_LAG_EXCEEDED, …_MAX_POSITION_LAG_EXCEEDED, …_MAX_ORIENTATION_LAG_EXCEEDED แปลว่าตามเส้นทางไม่ทัน</li>
+<li>แก้: เพิ่ม limit ของแกน, เพิ่ม path dynamics, ลดความเร็วสายพาน, เลี่ยงตำแหน่งใกล้ singularity, กรอง encoder ด้วย Logical Axis, ตั้ง tolerance ด้วย <code>SMC_GroupSetPathTolerance</code>, ดู lag ได้จาก <code>MC_GroupReadStatus</code> (PositionLag, OrientationLag)</li>
+<li><b>ระยะเอื้อม:</b> แถบสีฟ้าบนสายพานคือช่วงที่ robot ตามได้ ถ้าเริ่มช้าไป ชิ้นงานจะหลุดออกจากระยะ</li></ul>
+<div class="acts"><button data-act="fast">ลองดู: สายพาน 250 mm/s</button><button data-act="normal">กลับเป็น 80 mm/s</button></div>`},
+{t:'12 · สรุปและแหล่งอ้างอิง',hl:['BELT','PCS'],h:`
+<ol><li>ตั้ง <b>ConveyorBeltOrigin</b> (X ชี้ทิศสายพาน) และแกนสายพานที่มีหน่วย mm</li>
+<li>เซนเซอร์/กล้องเห็นชิ้นงาน → จำตำแหน่งสายพาน → คำนวณ <b>InitialObjectPosition</b></li>
+<li><b>Execute</b> MC_TrackConveyorBelt (PCS ต้องไม่ InUse) → Done</li>
+<li>MoveLinear ใน <b>PCS</b>: tracking in → ลง จับ ยก</li>
+<li>MoveLinear ใน <b>WCS</b>: tracking out → InUse = FALSE → รับชิ้นถัดไป</li></ol>
+<h3>อ้างอิง (CODESYS Online Help)</h3>
+<ul class="small"><li><a href="https://content.helpme-codesys.com/en/libs/SM3_Robotics/Current/SM3_Robotics/POUs/AdministrativeConfiguration/Coordinate-systems/MC_TrackConveyorBelt.html" target="_blank" rel="noopener">MC_TrackConveyorBelt (FB)</a></li>
+<li><a href="https://content.helpme-codesys.com/en/CODESYS%20SoftMotion/_sm_robotics_dynamic_tracking.html" target="_blank" rel="noopener">Synchronization with a Moving Coordinate System</a></li>
+<li><a href="https://content.helpme-codesys.com/en/CODESYS%20SoftMotion/_sm_example_robotics.html" target="_blank" rel="noopener">ตัวอย่าง Robotics_PickAndPlace.project</a> (มีใน CODESYS ที่ติดตั้งแล้ว)</li></ul>
+<p class="small mut">ภาพจำลองนี้ใช้เพื่อการสอน robot เป็นแบบ 6 แกนอย่างง่าย และ MCS = WCS ตัวเลขเวลาและความเร็วไม่ได้ตรงกับเครื่องจริง</p>`}];
+let cur=0;
+function showSlide(i){cur=Math.max(0,Math.min(SLIDES.length-1,i));const s=SLIDES[cur];
+ $('slide').innerHTML=`<h2>${s.t}</h2>${s.h}`;$('sNum').textContent=(cur+1)+' / '+SLIDES.length;
+ HL.clear();(s.hl||[]).forEach(h=>HL.add(h));
+ document.querySelectorAll('#dots button').forEach((b,j)=>b.classList.toggle('on',j===cur));
+ $('sPrev').disabled=cur===0;$('sNext').disabled=cur===SLIDES.length-1;
+ $('slide').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+ const cc=$('copyCode');if(cc)cc.onclick=()=>{try{navigator.clipboard.writeText(CODE).then(()=>{cc.textContent='คัดลอกแล้ว ✓'})}catch(e){}};
+ updRO();try{localStorage.setItem('crc-conv-slide',String(cur))}catch(e){}}
+function act(a){if(a==='notrack'){$('chkNoTrack').checked=true;resetSim()}if(a==='track'){$('chkNoTrack').checked=false;resetSim()}
+ if(a==='stepOn'){$('chkStep').checked=true}if(a==='fast'){setV(250);$('chkNoTrack').checked=false;resetSim()}if(a==='normal'){setV(80);$('chkNoTrack').checked=false;resetSim()}}
+function setV(v){$('vBelt').value=v;$('vBeltT').textContent=v}
+$('dots').innerHTML=SLIDES.map((s,i)=>`<button title="${s.t}">${i+1}</button>`).join('');
+$('dots').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>showSlide(i));
+$('sPrev').onclick=()=>showSlide(cur-1);$('sNext').onclick=()=>showSlide(cur+1);
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'||e.key==='PageDown')showSlide(cur+1);if(e.key==='ArrowLeft'||e.key==='PageUp')showSlide(cur-1);if(e.key===' '){e.preventDefault();toggleRun()}});
+
+/* ---------- controls ---------- */
+function updRunBtn(){$('bRun').textContent=S.run?'⏸ หยุด':'▶ เล่น'}
+function toggleRun(){if(S.err)return;S.run=!S.run;if(S.run&&S.info&&$('chkStep').checked){S.info='';setBanner()}updRunBtn()}
+function resetSim(){newSim();updRunBtn();updRO()}
+$('bRun').onclick=toggleRun;$('bReset').onclick=resetSim;
+$('vBelt').oninput=e=>$('vBeltT').textContent=e.target.value;$('vRob').oninput=e=>$('vRobT').textContent=e.target.value;
+$('chkNoTrack').onchange=resetSim;$('chkLabels').onchange=e=>S.labels=e.target.checked;
+$('panelBtn').onclick=()=>{document.body.classList.toggle('wide');$('panelBtn').textContent=document.body.classList.contains('wide')?'◂ แสดงสไลด์':'ซ่อนสไลด์ ▸';setTimeout(resize,30)};
+let drag=null,pinch=null;const ptrs=new Map();
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={x:e.clientX,y:e.clientY};if(ptrs.size===2){const a=[...ptrs.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2&&pinch){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);VIEW.zoom=Math.max(0.4,Math.min(4,VIEW.zoom*d/pinch));pinch=d;return}
+ if(!drag)return;VIEW.th-=(e.clientX-drag.x)*0.008;VIEW.ph=Math.max(-0.2,Math.min(1.55,VIEW.ph+(e.clientY-drag.y)*0.008));drag={x:e.clientX,y:e.clientY}});
+const upp=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};cv.addEventListener('pointerup',upp);cv.addEventListener('pointercancel',upp);
+cv.addEventListener('wheel',e=>{e.preventDefault();VIEW.zoom=Math.max(0.4,Math.min(4,VIEW.zoom*(e.deltaY<0?1.1:0.9)))},{passive:false});
+$('zin').onclick=()=>VIEW.zoom=Math.min(4,VIEW.zoom*1.2);$('zout').onclick=()=>VIEW.zoom=Math.max(0.4,VIEW.zoom/1.2);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const v=b.dataset.view;if(v==='iso'){VIEW.th=0.95;VIEW.ph=0.55}if(v==='top'){VIEW.th=0;VIEW.ph=1.55}if(v==='side'){VIEW.th=Math.PI;VIEW.ph=0.25}});
+
+/* ---------- loop ---------- */
+let last=null;
+function loop(t){try{const dt=last==null?0:Math.min(0.05,(t-last)/1000);last=t;
+ if(S.run&&!S.err){const k=+$('simSpd').value;const n=4;for(let i=0;i<n&&S.run&&!S.err;i++)step(dt*k/n)}
+ draw();roT-=dt;if(roT<=0){roT=0.1;updRO()}}catch(err){console.error(err)}requestAnimationFrame(loop)}
+newSim();let s0=0;try{s0=+localStorage.getItem('crc-conv-slide')||0}catch(e){}showSlide(s0);updRunBtn();requestAnimationFrame(loop);
+</script>
+<script>(function(){var b=document.getElementById('themeBtn');if(!b)return;
+function eff(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;try{return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){return 'light'}}
+function lab(){b.textContent=eff()==='dark'?'☀ ธีมสว่าง':'☾ ธีมมืด';b.title='สลับธีมสว่าง/มืด'}
+b.addEventListener('click',function(){var n=eff()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('crc-theme',n)}catch(e){}lab();try{if(typeof readCols==='function')readCols()}catch(e){}});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',lab)}catch(e){}lab()})()</script>
+</body>
+</html>
