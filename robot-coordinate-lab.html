@@ -120,6 +120,7 @@ details.sec[open]>summary::before{content:'▾ '}
       <div class="tb">
         <button class="sm" data-view="iso">มุมเฉียง</button><button class="sm" data-view="top">มองบน</button><button class="sm" data-view="front">มองหน้า</button><button class="sm" data-view="side">มองข้าง</button>
         <button class="sm" id="zin" aria-label="ซูมเข้า">＋</button><button class="sm" id="zout" aria-label="ซูมออก">－</button>
+        <button class="sm" id="resetBtn" title="คืนค่าทั้งหมดของ robot นี้: ท่าแขน, WCS/MCS/PCS/TCS, Kinematics, การตั้งแกน และสายพาน">↺ Reset ทั้งหมด</button>
         <button class="sm" id="demoBtn">▶ Demo pick &amp; place</button>
         <label id="sceneWrap">ฉาก <select id="sceneSel"><option value="tables">โต๊ะ 2 ตัว</option><option value="conveyor">Conveyor + โต๊ะ</option></select></label>
         <span id="beltCtl" style="display:none;flex-wrap:wrap;gap:6px 10px;align-items:center"><button class="sm" id="beltBtn">▶ เดินสายพาน</button><label>สายพาน <input type="range" id="beltV" min="0" max="200" step="10" value="60" style="width:80px"> <span id="beltVo" style="font-family:'IBM Plex Mono',monospace">60</span> mm/s</label><label><input type="checkbox" id="chkLock"> TCP วิ่งตาม PCS_1 (tracking)</label></span>
@@ -745,6 +746,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 /* ---------- init ---------- */
 $('robotSel').innerHTML=Object.keys(ROB).map(k=>`<option value="${k}">${ROB[k].name}</option>`).join('');
 $('robotSel').onchange=e=>{loadRobot(e.target.value);buildCalc()};
+$('resetBtn').onclick=()=>{const k=S.rob;delete S.P[k];delete S.tool[k];delete S.ax[k];CV.run=false;S.sel=null;S.keepPCS=false;S.mcsMode='wcs';loadRobot(k);buildCalc();buildLegend();if(typeof buildAxis==='function')try{buildAxis()}catch(e){}warn('รีเซ็ตแล้ว: กลับเป็นค่าเริ่มต้น (WCS = MCS ที่ 0, PCS = 0, ไม่มี tool, Kinematics ค่าเดิม)')};
 $('sceneSel').onchange=e=>{S.scene=e.target.value;loadRobot(S.rob);buildCalc()};
 $('beltBtn').onclick=()=>{CV.run=!CV.run;updBeltBtn()};
 $('beltV').oninput=e=>{CV.v=+e.target.value;$('beltVo').textContent=e.target.value};
