@@ -23,7 +23,7 @@ code{font-family:ui-monospace,monospace;font-size:13px}
 <p>สื่อการสอนระบบพิกัดของหุ่นยนต์ใน CODESYS SoftMotion Robotics: ACS · MCS · WCS · PCS · TCS และการตั้งค่า <code>MC_SetCoordinateTransform</code></p>
 <div class="grid">
 <a class="card" href="frame-step-viewer.html"><h2>Frame Step Viewer</h2><div>ดูทีละ Step ว่าแกนพิกัดเลื่อน X, Y, Z แล้วหมุน A, B, C (Z-Y'-Z'') อย่างไร พร้อมกฎมือขวา และค่าที่ต้องใส่ใน FB</div></a>
-<a class="card" href="robot-coordinate-lab.html"><h2>Robot Coordinate Lab</h2><div>จำลอง robot 3D (แขน 6 แกน, Delta, SCARA, Gantry) Manual Jog ในทุกระบบพิกัด ตั้ง WCS/PCS/TCS และเครื่องคำนวณค่า</div></a>
+<a class="card" href="robot-coordinate-lab.html"><h2>Robot Coordinate Lab</h2><div>จำลอง robot 3D (แขน 6 แกน, Delta, SCARA, Gantry) Manual Jog ในทุกระบบพิกัด ตั้ง WCS/PCS/TCS เครื่องคำนวณค่า และฉาก Conveyor (MC_TrackConveyorBelt)</div></a>
 <a class="card" href="conveyor-tracking.html"><h2>Conveyor Tracking</h2><div>สไลด์ + 3D หุ่น 6 แกนหยิบชิ้นงานจากสายพานด้วย MC_TrackConveyorBelt: Tracking in / movement / out, InUse และตัวอย่างโปรแกรม ST</div></a>
 </div>
 <div class="note">สูตรที่ใช้ยืนยันแล้วใน CODESYS 3.5.18.50 simulation (SM3 4.14): ค่าใน <code>CoordTransform</code> คือตำแหน่งและทิศของ MCS/PCS เมื่อมองจาก WCS, p<sub>WCS</sub> = R·p + t, R = Rz(A)·Ry(B)·Rz(C) · kinematics ในหน้าจำลองเป็นแบบทำให้ง่ายลงเพื่อการสอน ก่อนใช้กับเครื่องจริงควรทดสอบทุกครั้ง</div>

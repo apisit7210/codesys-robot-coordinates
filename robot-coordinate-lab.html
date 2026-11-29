@@ -121,6 +121,8 @@ details.sec[open]>summary::before{content:'▾ '}
         <button class="sm" data-view="iso">มุมเฉียง</button><button class="sm" data-view="top">มองบน</button><button class="sm" data-view="front">มองหน้า</button><button class="sm" data-view="side">มองข้าง</button>
         <button class="sm" id="zin" aria-label="ซูมเข้า">＋</button><button class="sm" id="zout" aria-label="ซูมออก">－</button>
         <button class="sm" id="demoBtn">▶ Demo pick &amp; place</button>
+        <label id="sceneWrap">ฉาก <select id="sceneSel"><option value="tables">โต๊ะ 2 ตัว</option><option value="conveyor">Conveyor + โต๊ะ</option></select></label>
+        <span id="beltCtl" style="display:none;flex-wrap:wrap;gap:6px 10px;align-items:center"><button class="sm" id="beltBtn">▶ เดินสายพาน</button><label>สายพาน <input type="range" id="beltV" min="0" max="200" step="10" value="60" style="width:80px"> <span id="beltVo" style="font-family:'IBM Plex Mono',monospace">60</span> mm/s</label><label><input type="checkbox" id="chkLock"> TCP วิ่งตาม PCS_1 (tracking)</label></span>
         <label><input type="checkbox" id="chkLinks" checked> เส้นโยงจาก WCS</label>
         <label><input type="checkbox" id="chkLabels" checked> ป้ายชื่อ</label>
         <label><input type="checkbox" id="chkRO" checked> ตารางตำแหน่ง</label>
@@ -412,11 +414,11 @@ const S={rob:'art6',P:{},q:[],F:{},Wc:Tid(),tool:{},sel:null,jf:'WCS',demo:false
 const params=()=>S.P[S.rob];
 const toolT=()=>S.tool[S.rob]||Tid();
 function loadRobot(k){S.rob=k;const R=ROB[k];if(!S.P[k]){S.P[k]={};R.params.forEach(p=>S.P[k][p.k]=p.v)}if(!S.tool[k])S.tool[k]=Tid();
- S.Wc=fromPose(R.frames.MCS);S.F={MCS:Tid(),PCS_1:Tid(),PCS_2:Tid()};S.trays={PCS_1:fromPose(R.frames.PCS_1),PCS_2:fromPose(R.frames.PCS_2)};
- S.q=defaultQ(k);stopDemo();S.focus=null;S.zoomT=null;S.focusHome=null;const vw=R.view||{c:[650,600,300],zoom:1};VIEW.c=vw.c.slice();VIEW.zoom=vw.zoom;buildRobotUI();buildJog();buildFrames();refreshAll()}
+ S.Wc=fromPose(R.frames.MCS);S.F={MCS:Tid(),PCS_1:Tid(),PCS_2:Tid()};S.trays={PCS_1:fromPose(R.frames.PCS_1),PCS_2:fromPose(R.frames.PCS_2)};if(isConv()){S.trays.PCS_1=BELT_TRUE;S.trays.PCS_2=T(I3(),[330,1130,250])}convReset();
+ S.q=defaultQ(k);stopDemo();S.focus=null;S.zoomT=null;S.focusHome=null;const vw=R.view||{c:[650,600,300],zoom:1};VIEW.c=vw.c.slice();VIEW.zoom=vw.zoom;sceneUI();buildRobotUI();buildJog();buildFrames();refreshAll()}
 function defaultQ(k){const p=S.P[k];if(k==='delta')return[0.35,0.35,0.35];if(k==='deltaC')return[0.35,0.35,0.35,0];if(k==='gantry')return[p.Lx*0.4,p.Ly*0.5,p.Hf*0.55];
  if(k==='scara')return[0.4,0.9,p.H*0.6,0];
- const Tc=tmul(S.trays.PCS_1,T(Rx(Math.PI),[0,0,180]));const q=solve(tmul(tinv(cellT('MCS')),Tc),[0,0,0,0,0,0]);return q||[0,0.5,-0.9,0,1.9,0]}
+ const Tc=tmul(isConv()?tmul(BELT_TRUE,T(I3(),[600,0,0])):S.trays.PCS_1,T(Rx(Math.PI),[0,0,180]));const q=solve(tmul(tinv(cellT('MCS')),Tc),[0,0,0,0,0,0]);return q||[0,0.5,-0.9,0,1.9,0]}
 const cellT=n=>n==='WCS'?S.Wc:tmul(S.Wc,S.F[n]);
 function env(){return{floorZ:-cellT('MCS').t[2]}}
 function fkNow(q){return ROB[S.rob].fk(q||S.q,params(),env())}
@@ -429,8 +431,60 @@ function solve(TmTcp,qp){const fl=tmul(TmTcp,tinv(toolT()));const q=ROB[S.rob].i
 function goTo(Tw,silent){const q=solve(tmul(tinv(S.F.MCS),Tw),S.q);if(!q){if(!silent)warn('ตำแหน่งนี้อยู่นอก workspace ของ robot (หรือเกินระยะแกน)');return false}S.q=q;return true}
 let warnT=0;function warn(s){$('warn').textContent=s;clearTimeout(warnT);if(s)warnT=setTimeout(()=>{$('warn').textContent=''},3500)}
 /* change MCS value: mode 'wcs' keeps robot physically fixed (WCS moves), 'robot' keeps WCS (robot moves) */
-function setWc(newWc){const Mc=cellT('MCS');if(S.keepPCS)['PCS_1','PCS_2'].forEach(n=>{const cp=tmul(S.Wc,S.F[n]);S.F[n]=tmul(tinv(newWc),cp)});S.Wc=newWc;S.F.MCS=tmul(tinv(newWc),Mc)}
+function setWc(newWc){const Mc=cellT('MCS');if(S.keepPCS&&isConv())CV.origin=tmul(tinv(newWc),tmul(S.Wc,CV.origin));if(S.keepPCS)['PCS_1','PCS_2'].forEach(n=>{const cp=tmul(S.Wc,S.F[n]);S.F[n]=tmul(tinv(newWc),cp)});S.Wc=newWc;S.F.MCS=tmul(tinv(newWc),Mc)}
 function setMCS(Tval,mode){if((mode||S.mcsMode)==='wcs'){const Mc=cellT('MCS');setWc(tmul(Mc,tinv(Tval)));S.F.MCS=Tval}else S.F.MCS=Tval}
+
+/* ---------- conveyor scene ---------- */
+S.scene='tables';
+const BELT_TRUE=T(Rz(Math.PI/2),[850,0,250]);   /* สายพานจริงในโลก (cell) */
+const CB={LEN:1300,W:150,SENSOR:200,TRACK:1100};
+const CV={origin:Tid(),iop:{X:0,Y:0,Z:0,A:0,B:0,C:0},beltPos:0,beltAtExec:0,reg:null,executed:false,run:false,v:60,parts:[],nextSpawn:0,lock:false,lockL:null,cycle:-1,pid:0};
+const isConv=()=>S.scene==='conveyor'&&S.rob==='art6';
+const rndY=()=>Math.round((Math.random()*2-1)*45);
+function convReset(){Object.assign(CV,{origin:Tid(),iop:{X:0,Y:0,Z:0,A:0,B:0,C:0},beltPos:0,beltAtExec:0,reg:null,executed:false,parts:[],pid:0,lock:false,lockL:null,cycle:-1});
+ [380,760,1100].forEach(x=>CV.parts.push({id:++CV.pid,spawn:-x,y:rndY(),st:'belt'}));CV.nextSpawn=300+Math.random()*120;const c=$('chkLock');if(c)c.checked=false}
+const cpX=pt=>CV.beltPos-pt.spawn;
+function convPCS(){return tmul(tmul(CV.origin,T(I3(),[CV.beltPos-CV.beltAtExec,0,0])),fromPose(CV.iop))}
+function convApply(){if(isConv())S.F.PCS_1=CV.executed?convPCS():Tid()}
+function convExecute(){if(CV.lock){warn('SMC_AXIS_GROUP_PCS_STILL_IN_USE: robot ยังวิ่งตาม PCS_1 อยู่ (InUse = TRUE) ให้เอาเครื่องหมาย "TCP วิ่งตาม PCS_1" ออกก่อน');return false}
+ let pt=CV.parts.filter(p=>p.st==='belt'&&cpX(p)>=CB.SENSOR-60&&cpX(p)<CB.SENSOR+450).sort((a,b)=>cpX(a)-cpX(b))[0];
+ if(!pt){pt={id:++CV.pid,spawn:CV.beltPos-CB.SENSOR,y:rndY(),st:'belt'};CV.parts.push(pt)}
+ CV.iop={X:fr(cpX(pt)),Y:pt.y,Z:0,A:0,B:0,C:0};CV.beltAtExec=CV.beltPos;CV.reg=pt;CV.executed=true;convApply();return true}
+function convStep(dt){if(!isConv())return;
+ if(CV.run){CV.beltPos+=CV.v*dt;if(CV.beltPos>=CV.nextSpawn){CV.parts.push({id:++CV.pid,spawn:CV.beltPos,y:rndY(),st:'belt'});CV.nextSpawn=CV.beltPos+300+Math.random()*140}
+  CV.parts=CV.parts.filter(p=>p.st!=='belt'||cpX(p)<CB.LEN-25)}
+ convApply();
+ if(CV.lock&&!S.demo&&CV.lockL){if(!goTo(tmul(S.F.PCS_1,CV.lockL),true)){CV.lock=false;$('chkLock').checked=false;warn('robot ตาม PCS_1 ต่อไม่ได้แล้ว: เกินระยะเอื้อม (เครื่องจริงจะเกิด error ของ axis group) ลองหยุดสายพานแล้ว Execute ชิ้นใหม่')}}}
+function convAfterJog(){if(isConv()&&CV.lock&&!S.demo)CV.lockL=inFrame('PCS_1',tcpW())}
+function updBeltBtn(){const b=$('beltBtn');if(!b)return;b.textContent=CV.run?'⏸ หยุดสายพาน':'▶ เดินสายพาน';b.classList.toggle('on',CV.run)}
+function sceneUI(){$('sceneWrap').style.display=S.rob==='art6'?'':'none';$('beltCtl').style.display=isConv()?'inline-flex':'none';updBeltBtn()}
+function convBox(){return `<div class="box" id="bxPCS_1"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>PCS_1 · MC_TrackConveyorBelt</b><button class="sm" data-reset="PCS_1">ConveyorBeltOrigin = 0</button></div>
+  <div class="mut small">ฉาก Conveyor: PCS_1 ไม่ได้ตั้งด้วย MC_SetCoordinateTransform แต่ MC_TrackConveyorBelt สร้างให้และ<b>วิ่งไปกับสายพาน</b><br>PCS_1 = ConveyorBeltOrigin · เลื่อน X ตามระยะที่สายพานเดินหลัง Execute · InitialObjectPosition</div>
+  <div class="small" style="margin-top:8px"><b>ConveyorBeltOrigin</b> <span class="mut">เทียบ WCS · แกน X ต้องชี้ทิศที่สายพานวิ่ง (ลูกศรสีส้ม) · Z = ผิวสายพาน</span></div>${g6('gCBO',toPose(CV.origin))}
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" data-pcstray="PCS_1">เฉลย: ตรงจุดเริ่มสายพาน</button><button class="sm" data-pcstcp="PCS_1">ตั้งที่ TCP ปัจจุบัน</button></div>
+  <div class="small" style="margin-top:10px"><b>InitialObjectPosition</b> <span class="mut">ชิ้นงานเทียบกับเฟรมสายพาน ณ ตอน Execute (ปุ่ม Execute ใส่ค่าจากเซนเซอร์ให้: X = ตำแหน่งบนสายพาน, Y = เยื้องข้าง, Z = 0 ที่ฐานชิ้นงาน)</span></div>${g6('gIOP',CV.iop)}
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm pri" id="convExe">Execute: ลงทะเบียนชิ้นงานที่เซนเซอร์</button></div>
+  <div class="res small" id="convOut" style="margin-top:8px"></div></div>`}
+function convOutHTML(){if(!CV.executed)return 'ยังไม่ได้ Execute → Done = FALSE, PCS_1 ยังเป็น 0 (ทับ WCS) · กดปุ่ม Execute เมื่อมีชิ้นงานผ่านเซนเซอร์';
+ const p=toPose(S.F.PCS_1);const ds=CV.beltPos-CV.beltAtExec;let chk='';
+ if(CV.reg&&CV.reg.st==='belt'&&CV.parts.includes(CV.reg)){const base=tapp(BELT_TRUE,[cpX(CV.reg),CV.reg.y,0]);const d=vlen(vsub(tapp(S.Wc,S.F.PCS_1.t),base));
+  chk=d<3?`<div style="color:var(--ok);margin-top:4px">✓ PCS_1 อยู่ที่ฐานชิ้นงานพอดี (robot สั่ง Z = 50 ใน PCS_1 = ผิวบนชิ้นงาน)</div>`:`<div style="color:var(--danger);margin-top:4px">✗ PCS_1 ห่างจากชิ้นงานจริง ${f1(d)} mm → ตรวจ ConveyorBeltOrigin ว่าตรงกับสายพานและแกน X ชี้ทิศที่สายพานวิ่ง</div>`}
+ return `Done = TRUE · InUse = ${CV.lock||S.demo?'TRUE (robot กำลังตาม)':'FALSE'} · สายพานเดินไปแล้ว Δs = ${f1(ds)} mm<br>PCS_1 ใน WCS ตอนนี้: <span style="font-family:'IBM Plex Mono',monospace">X ${f1(p.X)} · Y ${f1(p.Y)} · Z ${f1(p.Z)} · A ${f1(p.A)} · B ${f1(p.B)} · C ${f1(p.C)}</span>${chk}`}
+function stTrack(){const o=toPose(CV.origin),i=CV.iop;const c=q=>`(X:=${fr(q.X)}, Y:=${fr(q.Y)}, Z:=${fr(q.Z)}, A:=${fr(q.A)}, B:=${fr(q.B)}, C:=${fr(q.C)})`;
+ return `(* PCS_1 วิ่งตามสายพาน: เรียก fbTrack ทุกรอบ *)\nfbTrack(\n  AxisGroup             := Robot,\n  ConveyorBelt          := Conveyor,      (* แกนสายพาน AXIS_REF_SM3 หน่วย mm *)\n  Execute               := xRegister,     (* ขอบขาขึ้นเมื่อเซนเซอร์เห็นชิ้นงาน *)\n  ConveyorBeltOrigin    := ${c(o)},\n  InitialObjectPosition := ${c(i)},\n  CoordSystem           := SMC_COORD_SYSTEM.PCS_1);\n(* InitialObjectPosition.X ในงานจริง = ตำแหน่งเซนเซอร์ + (Conveyor.fActPosition - ตำแหน่งตอนเซนเซอร์เห็น)\n   จากนั้นสั่ง MC_MoveLinearAbsolute ด้วย CoordSystem := SMC_COORD_SYSTEM.PCS_1 *)`}
+function drawCyl(base,col){const a=base,b=vadd(base,[0,0,50]);const A=pj(a),B=pj(b);g.strokeStyle=col;g.lineWidth=Math.max(6,58*A.k);g.lineCap="butt";g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke();g.lineCap="round"}
+function drawConveyorScene(){const B=BELT_TRUE,L=CB.LEN,w=CB.W;
+ [[60,-w+10],[60,w-10],[L-60,-w+10],[L-60,w-10],[L/2,-w+10],[L/2,w-10]].forEach(l=>line(tapp(B,[l[0],l[1],-45]),tapp(B,[l[0],l[1],-250]),'#888780',3));
+ poly([[-20,-w-12,-45],[L+20,-w-12,-45],[L+20,w+12,-45],[-20,w+12,-45]].map(p=>tapp(B,p)),'#4a4945','#2C2C2A');
+ [-1,1].forEach(sg=>poly([[-20,sg*(w+12),-45],[L+20,sg*(w+12),-45],[L+20,sg*(w+12),0],[-20,sg*(w+12),0]].map(p=>tapp(B,p)),'#5F5E5A','#2C2C2A'));
+ poly([[0,-w,0],[L,-w,0],[L,w,0],[0,w,0]].map(p=>tapp(B,p)),'#3d3d3a','#2C2C2A');
+ g.globalAlpha=0.5;const P=100;for(let i=0;i<=L/P+1;i++){const x=((i*P+CV.beltPos)%(L+P)+(L+P))%(L+P)-P/2;if(x<0||x>L)continue;line(tapp(B,[x,-w,0.5]),tapp(B,[x,w,0.5]),'#888780',1)}
+ g.globalAlpha=0.15;poly([[CB.SENSOR,-w,1],[CB.TRACK,-w,1],[CB.TRACK,w,1],[CB.SENSOR,w,1]].map(p=>tapp(B,p)),'#378ADD');g.globalAlpha=1;
+ const s1=tapp(B,[CB.SENSOR,w+35,0]),s2=tapp(B,[CB.SENSOR,-w-35,0]);line(tapp(B,[CB.SENSOR,w+35,-45]),vadd(s1,[0,0,70]),'#2C2C2A',5);line(tapp(B,[CB.SENSOR,-w-35,-45]),vadd(s2,[0,0,70]),'#2C2C2A',5);
+ const beam=CV.parts.some(p=>p.st==='belt'&&Math.abs(cpX(p)-CB.SENSOR)<25);g.setLineDash([6,5]);line(vadd(s1,[0,0,30]),vadd(s2,[0,0,30]),beam?'#E24B4A':'rgba(226,75,74,0.5)',beam?3:1.5);g.setLineDash([]);
+ arrow(tapp(B,[L-280,0,2]),mv(B.R,[1,0,0]),190,'#EF9F27',4);
+ CV.parts.forEach(p=>{if(p.st!=='belt')return;drawCyl(tapp(B,[cpX(p),p.y,0]),p===CV.reg?'#D85A30':'#EF9F27')});
+ label(vadd(s2,[0,0,115]),'เซนเซอร์ (X '+CB.SENSOR+' บนสายพาน)');label(tapp(B,[L/2,-w-60,-60]),'Conveyor')}
 
 /* ---------- 3D canvas ---------- */
 const cv=$('cv'),g=cv.getContext('2d'),wrapEl=$('cvwrap');let W=600,H=420;const DPR=Math.min(window.devicePixelRatio||1,2);
@@ -460,7 +514,7 @@ let product=null;
 function drawProduct(pw){const p=tapp(S.Wc,pw);const a=vsub(p,[0,0,50]);const A=pj(a),B=pj(p);g.strokeStyle='#D85A30';g.lineWidth=Math.max(5,44*A.k);g.lineCap='butt';g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.stroke()}
 function draw(){g.clearRect(0,0,W,H);
  g.globalAlpha=0.55;for(let x=0;x<=1400;x+=100)line([x,0,0],[x,1200,0],COL.bd,0.8);for(let y=0;y<=1200;y+=100)line([0,y,0],[1400,y,0],COL.bd,0.8);g.globalAlpha=1;
- drawTray(S.trays.PCS_1,'rgba(133,183,235,0.75)');drawTray(S.trays.PCS_2,'rgba(93,202,165,0.75)');label(tapp(S.trays.PCS_1,[0,-110,-40]),'ถาด 1');label(tapp(S.trays.PCS_2,[0,-110,-40]),'ถาด 2');
+ if(isConv())drawConveyorScene();else{drawTray(S.trays.PCS_1,'rgba(133,183,235,0.75)');label(tapp(S.trays.PCS_1,[0,-110,-40]),'ถาด 1')}drawTray(S.trays.PCS_2,'rgba(93,202,165,0.75)');label(tapp(S.trays.PCS_2,[0,-110,-40]),'ถาด 2');
  if(product&&!product.carry)drawProduct(product.p);
  const hl=S.sel;const Wc=S.Wc;
  if(S.links){['MCS','PCS_1','PCS_2'].forEach(n=>dline(Wc.t,cellT(n).t,hl===n?'#185FA5':COL.mut))}
@@ -470,7 +524,7 @@ function draw(){g.clearRect(0,0,W,H);
  if(S.marker){const m=tapp(Wc,S.marker);line(vsub(m,[40,0,0]),vadd(m,[40,0,0]),'#7F77DD',3);line(vsub(m,[0,40,0]),vadd(m,[0,40,0]),'#7F77DD',3);line(vsub(m,[0,0,40]),vadd(m,[0,0,40]),'#7F77DD',3);dot(m,10,'#7F77DD')}
  const al=n=>hl&&hl!==n?0.35:1;
  drawFrame(Wc,170,'WCS',hl&&hl!=='WCS'?0.4:1,hl==='WCS',0);
- drawFrame(Mc,140,'MCS',al('MCS'),hl==='MCS',22);drawFrame(cellT('PCS_1'),110,'PCS_1',al('PCS_1'),hl==='PCS_1',44);drawFrame(cellT('PCS_2'),110,'PCS_2',al('PCS_2'),hl==='PCS_2',66);
+ drawFrame(Mc,140,'MCS',al('MCS'),hl==='MCS',22);drawFrame(cellT('PCS_1'),110,'PCS_1',al('PCS_1'),hl==='PCS_1',44);drawFrame(cellT('PCS_2'),110,'PCS_2',al('PCS_2'),hl==='PCS_2',66);if(isConv())drawFrame(tmul(Wc,CV.origin),130,'ConveyorBeltOrigin',al('PCS_1'),false,88);
  if(r)drawFrame(tmul(Wc,tcpW()),90,'TCS',al('TCS'),hl==='TCS');
  if(hl==='ACS'&&r){label(tapp(Mc,[0,0,-60]),'ACS = มุมข้อต่อ (ดูตาราง)',true)}
  if(S.calcPts){S.calcPts.forEach((p,i)=>{const w=tapp(Mc,p);dot(w,12,'#D4537E');label(vadd(w,[0,0,60]),'P'+i)})}}
@@ -497,13 +551,14 @@ function focusStep(dt){const k=Math.min(1,dt*6);let tgt=S.focus?focusPt(S.focus)
 const SEG=[[1.3,'PA','KA',0],[0.6,'KA','K',0],[0.35,'K','K',0],[0.6,'K','KA',1],[1.3,'KA','PA',1],[0.6,'PA','P',1],[0.35,'P','P',2],[0.6,'P','PA',2]];
 const TOT=SEG.reduce((a,s)=>a+s[0],0);
 function demoKey(n){const k=tapp(S.F.PCS_1,[0,0,50]),p=tapp(S.F.PCS_2,[0,0,50]),yk=yawOf(S.F.PCS_1.R),yp=yawOf(S.F.PCS_2.R);return{K:[k,yk],KA:[vadd(k,[0,0,110]),yk],P:[p,yp],PA:[vadd(p,[0,0,110]),yp]}[n]}
-function demoStep(dt){S.dt+=dt;let t=S.dt%TOT,i=0;while(t>SEG[i][0]){t-=SEG[i][0];i++}const s=SEG[i],e=t/s[0],sm=e*e*(3-2*e);
+function demoStep(dt){S.dt+=dt;if(isConv()){const cy=Math.floor(S.dt/TOT);if(cy!==CV.cycle){CV.cycle=cy;CV.parts=CV.parts.filter(p=>p.st==='belt');convExecute()}}let t=S.dt%TOT,i=0;while(t>SEG[i][0]){t-=SEG[i][0];i++}const s=SEG[i],e=t/s[0],sm=e*e*(3-2*e);
  const [a,ya]=demoKey(s[1]),[b,yb]=demoKey(s[2]);const p=vadd(a,vmul(vsub(b,a),sm));const y=ya+wrapA(yb-ya)*sm;
  const R=ROB[S.rob].toolDown?mm(Rz(y),Rx(Math.PI)):(ROB[S.rob].rot.length?Rz(y):tcpW().R);
- if(goTo(T(R,p),true))$('warn').textContent='';else $('warn').textContent='Demo: robot ไปไม่ถึงจุดหยิบ/วาง ตั้ง PCS_1 และ PCS_2 ให้ตรงกับถาดก่อน (แท็บ 3 มีปุ่มเฉลย)';
+ if(goTo(T(R,p),true))$('warn').textContent='';else $('warn').textContent=isConv()?'Demo: robot ไปไม่ถึงจุดหยิบ/วาง ตั้ง ConveyorBeltOrigin ให้ตรงสายพาน และ PCS_2 ให้ตรงถาด 2 ก่อน (แท็บ 3 มีปุ่มเฉลย)':'Demo: robot ไปไม่ถึงจุดหยิบ/วาง ตั้ง PCS_1 และ PCS_2 ให้ตรงกับถาดก่อน (แท็บ 3 มีปุ่มเฉลย)';
+ if(isConv()){const rg=CV.reg;if(s[3]===0){product=null;if(rg)rg.st='belt'}else{if(rg)rg.st='carry';product={carry:s[3]===1,p:tapp(S.F.PCS_2,[0,0,50])}}return}
  product={carry:s[3]===1,p:s[3]===2?tapp(S.F.PCS_2,[0,0,50]):tapp(S.F.PCS_1,[0,0,50])}}
-function stopDemo(){if(S.demo)$('warn').textContent='';S.demo=false;product=null;const b=$('demoBtn');b.textContent='▶ Demo pick & place';b.classList.remove('on')}
-$('demoBtn').onclick=()=>{if(S.demo){stopDemo();return}S.demo=true;$('demoBtn').textContent='❚❚ หยุด Demo';$('demoBtn').classList.add('on')};
+function stopDemo(){if(S.demo)$('warn').textContent='';CV.parts=CV.parts.filter(p=>p.st==='belt');CV.cycle=-1;S.demo=false;product=null;const b=$('demoBtn');b.textContent='▶ Demo pick & place';b.classList.remove('on')}
+$('demoBtn').onclick=()=>{if(S.demo){stopDemo();return}S.demo=true;S.dt=0;if(isConv()){CV.run=true;CV.lock=false;$('chkLock').checked=false;CV.cycle=-1;updBeltBtn()}$('demoBtn').textContent='❚❚ หยุด Demo';$('demoBtn').classList.add('on')};
 
 /* ---------- readout ---------- */
 const jointStr=q=>{const J=ROB[S.rob].joints;return q.map((v,i)=>J[i][0]+' '+f1(acsOut(i,v))+(J[i][1]==='r'?'°':'')).join('  ')};
@@ -612,7 +667,7 @@ function buildFrames(){const R=ROB[S.rob];
  h+=`<div class="box" id="bxMCS"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>MCS · CoordSystem := MCS</b><button class="sm" data-reset="MCS">คืนเป็น 0</button></div>
   <div class="mut small">ตำแหน่งและการหมุนของ origin ของ MCS ใน WCS (ค่าที่ใส่ใน FB โดยตรง)</div>${g6('gMCS',fbPose(S.F.MCS))}
   <div class="mode">เมื่อแก้ค่า: <label><input type="radio" name="mm" value="wcs" ${S.mcsMode==='wcs'?'checked':''}> robot อยู่ที่เดิม WCS ย้ายแทน (เหมือนเครื่องจริง)</label><label><input type="radio" name="mm" value="robot" ${S.mcsMode==='robot'?'checked':''}> ย้ายตัว robot (จำลองการติดตั้งใหม่)</label></div></div>`;
- ['PCS_1','PCS_2'].forEach(n=>{h+=`<div class="box" id="bx${n}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${n} · CoordSystem := ${n}</b><button class="sm" data-reset="${n}">คืนเป็น 0</button></div>
+ ['PCS_1','PCS_2'].forEach(n=>{if(n==='PCS_1'&&isConv()){h+=convBox();return}h+=`<div class="box" id="bx${n}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${n} · CoordSystem := ${n}</b><button class="sm" data-reset="${n}">คืนเป็น 0</button></div>
   <div class="mut small">${n==='PCS_1'?'ตำแหน่งที่โปรแกรมคิดว่าถาด 1 อยู่ เทียบกับ WCS เริ่มต้นที่ 0 ต้องตั้งให้ตรงถาดจริงเอง (Demo หยิบที่ PCS_1 (0,0,50))':'ตำแหน่งที่โปรแกรมคิดว่าถาด 2 อยู่ เทียบกับ WCS (Demo วางที่ PCS_2 (0,0,50))'}</div>${g6('g'+n,fbPose(S.F[n]))}
   <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="sm" data-pcstcp="${n}">ตั้ง ${n} ที่ TCP ปัจจุบัน</button><button class="sm" data-pcstray="${n}">เฉลย: ตั้งให้ตรง${n==='PCS_1'?'ถาด 1':'ถาด 2'}</button></div></div>`});
  h+=`<div class="box" id="bxTCS"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>TCS · Tool offset</b><button class="sm" id="toolReset">ไม่มี tool</button></div>
@@ -630,23 +685,24 @@ function buildFrames(){const R=ROB[S.rob];
  $('keepPCS').onchange=e=>{S.keepPCS=e.target.checked;buildJog()};
  $('gMCS').querySelectorAll('input').forEach(i=>i.onchange=()=>{setMCS(fromFB(readG6('gMCS')));refreshAll()});
  document.querySelectorAll('input[name=mm]').forEach(r=>r.onchange=()=>S.mcsMode=r.value);
- ['PCS_1','PCS_2'].forEach(n=>$('g'+n).querySelectorAll('input').forEach(i=>i.onchange=()=>{S.F[n]=fromFB(readG6('g'+n));refreshAll()}));
- document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const n=b.dataset.reset;if(n==='MCS')setMCS(Tid(),'wcs');else S.F[n]=Tid();refreshAll()});
- document.querySelectorAll('[data-pcstray]').forEach(b=>b.onclick=()=>{const n=b.dataset.pcstray;S.F[n]=tmul(tinv(S.Wc),S.trays[n]);S.sel=n;buildLegend();refreshAll()});
- document.querySelectorAll('[data-pcstcp]').forEach(b=>b.onclick=()=>{const n=b.dataset.pcstcp;const Tw=tcpW();S.F[n]=T(Rz(yawOf(Tw.R)),Tw.t);S.sel=n;buildLegend();refreshAll()});
+ ['PCS_1','PCS_2'].forEach(n=>{const el=$('g'+n);if(el)el.querySelectorAll('input').forEach(i=>i.onchange=()=>{S.F[n]=fromFB(readG6('g'+n));refreshAll()})});
+ if($('gCBO')){$('gCBO').querySelectorAll('input').forEach(i=>i.onchange=()=>{CV.origin=fromPose(readG6('gCBO'));convApply();refreshAll()});$('gIOP').querySelectorAll('input').forEach(i=>i.onchange=()=>{CV.iop=readG6('gIOP');convApply();refreshAll()});$('convExe').onclick=()=>{if(convExecute()){S.sel='PCS_1';buildLegend()}refreshAll()}}
+ document.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const n=b.dataset.reset;if(n==='PCS_1'&&isConv()){CV.origin=Tid();convApply()}else if(n==='MCS')setMCS(Tid(),'wcs');else S.F[n]=Tid();refreshAll()});
+ document.querySelectorAll('[data-pcstray]').forEach(b=>b.onclick=()=>{const n=b.dataset.pcstray;if(n==='PCS_1'&&isConv()){CV.origin=tmul(tinv(S.Wc),BELT_TRUE);convApply();S.sel=n;buildLegend();refreshAll();return}S.F[n]=tmul(tinv(S.Wc),S.trays[n]);S.sel=n;buildLegend();refreshAll()});
+ document.querySelectorAll('[data-pcstcp]').forEach(b=>b.onclick=()=>{const n=b.dataset.pcstcp;const Tw=tcpW();if(n==='PCS_1'&&isConv()){CV.origin=T(Rz(yawOf(Tw.R)),Tw.t);convApply();S.sel=n;buildLegend();refreshAll();return}S.F[n]=T(Rz(yawOf(Tw.R)),Tw.t);S.sel=n;buildLegend();refreshAll()});
  $('gTCS').querySelectorAll('input').forEach(i=>i.onchange=()=>{S.tool[S.rob]=fromPose(readG6('gTCS'));refreshAll()});
  $('toolReset').onclick=()=>{S.tool[S.rob]=Tid();refreshAll()};
  $('acsGo').onclick=()=>{const q=S.q.slice();$('gACS').querySelectorAll('input').forEach(i=>{const k=+i.dataset.j;q[k]=acsIn(k,+i.value)});if(!fkNow(q)){warn('ท่านี้ประกอบกลไกไม่ได้ หรือเกินระยะแกน');return}stopDemo();S.q=q;refreshAll()};
  $('acsZero').onclick=()=>{$('gACS').querySelectorAll('input').forEach(i=>i.value=0)};
  [['bxWCS','WCS'],['bxMCS','MCS'],['bxPCS_1','PCS_1'],['bxPCS_2','PCS_2'],['bxTCS','TCS'],['bxACS','ACS']].forEach(([id,n])=>$(id).addEventListener('focusin',()=>{S.sel=n;buildLegend()}));
  updFrames(true)}
-function updFrames(all){fillG6('gWCS',toPose(tinv(S.F.MCS)));fillG6('gMCS',fbPose(S.F.MCS));fillG6('gPCS_1',fbPose(S.F.PCS_1));fillG6('gPCS_2',fbPose(S.F.PCS_2));fillG6('gTCS',toPose(toolT()));
+function updFrames(all){if($('gCBO')){fillG6('gCBO',toPose(CV.origin));fillG6('gIOP',CV.iop);$('convOut').innerHTML=convOutHTML()}fillG6('gWCS',toPose(tinv(S.F.MCS)));fillG6('gMCS',fbPose(S.F.MCS));fillG6('gPCS_1',fbPose(S.F.PCS_1));fillG6('gPCS_2',fbPose(S.F.PCS_2));fillG6('gTCS',toPose(toolT()));
  const J=ROB[S.rob].joints;const ga=$('gACS');if(ga)ga.querySelectorAll('input').forEach(i=>{if(document.activeElement!==i){const k=+i.dataset.j;i.value=fr(acsOut(k,S.q[k]))}});
  const p=fbPose(S.F.MCS);if($('wcsOut'))$('wcsOut').innerHTML=`ค่าที่ต้องตั้งใน FB → <b>CoordSystem := MCS</b><br><span style="font-family:'IBM Plex Mono',monospace">X ${f1(p.X)} · Y ${f1(p.Y)} · Z ${f1(p.Z)} · A ${f1(p.A)} · B ${f1(p.B)} · C ${f1(p.C)}</span>`;
  $('stAll').textContent=stProgram()}
 function ctStr(Tr){const p=fbPose(Tr);return`(X:=${fr(p.X)}, Y:=${fr(p.Y)}, Z:=${fr(p.Z)}, A:=${fr(p.A)}, B:=${fr(p.B)}, C:=${fr(p.C)})`}
 function stOne(n,Tr,fbName){return`${fbName}(\n  AxisGroup      := Robot,\n  Execute        := xSetFrames,\n  CoordSystem    := SMC_COORD_SYSTEM.${n},\n  CoordTransform := ${ctStr(Tr)});`}
-function stProgram(){const tp=toPose(toolT());return`(* ${ROB[S.rob].name} · มุม A,B,C แบบ ${CONV==='ZYZ'?"Euler Z-Y'-Z''":"Z-Y'-X''"} · หน่วย mm / องศา *)\nVAR\n  fbSetMCS, fbSetPCS1, fbSetPCS2 : MC_SetCoordinateTransform;\n  xSetFrames : BOOL;  (* ตั้งเป็น TRUE ตอนเริ่มระบบ *)\nEND_VAR\n\n(* WCS: กำหนดผ่านค่า MCS ด้านล่าง *)\n`+stOne('MCS',S.F.MCS,'fbSetMCS')+'\n'+stOne('PCS_1',S.F.PCS_1,'fbSetPCS1')+'\n'+stOne('PCS_2',S.F.PCS_2,'fbSetPCS2')+`\n\n(* TCS: tool offset เทียบ flange = X ${fr(tp.X)}, Y ${fr(tp.Y)}, Z ${fr(tp.Z)}, A ${fr(tp.A)}, B ${fr(tp.B)}, C ${fr(tp.C)}\n   ตั้งด้วย FB tool offset ของ axis group (ตรวจชื่อ FB/input ในเวอร์ชันที่ใช้) *)`}
+function stProgram(){const tp=toPose(toolT());return`(* ${ROB[S.rob].name} · มุม A,B,C แบบ ${CONV==='ZYZ'?"Euler Z-Y'-Z''":"Z-Y'-X''"} · หน่วย mm / องศา *)\nVAR\n  ${isConv()?'fbSetMCS, fbSetPCS2 : MC_SetCoordinateTransform;\n  fbTrack : MC_TrackConveyorBelt;\n  xRegister : BOOL;  (* TRUE เมื่อเซนเซอร์เห็นชิ้นงาน *)':'fbSetMCS, fbSetPCS1, fbSetPCS2 : MC_SetCoordinateTransform;'}\n  xSetFrames : BOOL;  (* ตั้งเป็น TRUE ตอนเริ่มระบบ *)\nEND_VAR\n\n(* WCS: กำหนดผ่านค่า MCS ด้านล่าง *)\n`+stOne('MCS',S.F.MCS,'fbSetMCS')+'\n'+(isConv()?stTrack():stOne('PCS_1',S.F.PCS_1,'fbSetPCS1'))+'\n'+stOne('PCS_2',S.F.PCS_2,'fbSetPCS2')+`\n\n(* TCS: tool offset เทียบ flange = X ${fr(tp.X)}, Y ${fr(tp.Y)}, Z ${fr(tp.Z)}, A ${fr(tp.A)}, B ${fr(tp.B)}, C ${fr(tp.C)}\n   ตั้งด้วย FB tool offset ของ axis group (ตรวจชื่อ FB/input ในเวอร์ชันที่ใช้) *)`}
 function copyText(t,btn){const ok=()=>{const o=btn.textContent;btn.textContent='คัดลอกแล้ว';setTimeout(()=>btn.textContent=o,1500)};const fallback=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(_){}ta.remove()};try{navigator.clipboard.writeText(t).then(ok,fallback)}catch(e){fallback()}}
 $('copyAll').onclick=e=>copyText($('stAll').textContent,e.target);
 
@@ -656,7 +712,7 @@ const getV=id=>[...$(id).querySelectorAll('input')].map(i=>+i.value);
 const setV=(id,v)=>$(id).querySelectorAll('input').forEach((inp,i)=>inp.value=fr(v[i]));
 function outBlock(el,Tr,n,extra){const p=fbPose(Tr);const cur=fbPose(n==='MCS'?S.F.MCS:S.F[n]);const zero=[p.X,p.Y,p.Z,p.A,p.B,p.C].every(v=>Math.abs(v)<0.05);
  extra=(extra||'')+`<div class="mut" style="margin-top:4px">ค่าที่ตั้งอยู่ตอนนี้: X ${f1(cur.X)} · Y ${f1(cur.Y)} · Z ${f1(cur.Z)} · A ${f1(cur.A)} · B ${f1(cur.B)} · C ${f1(cur.C)}</div>`+(zero&&n==='MCS'?`<div style="margin-top:4px;color:var(--warnfg)">ผลเป็น 0 ทั้งหมด หมายความว่า WCS จะทับกับ MCS (กลับไปเป็นค่าเริ่มต้นของ CODESYS)${el==='aOut'?' ถ้าอยากแยก WCS ออกมา ให้ใส่ช่อง ② ต่างจากช่อง ① เช่น 0, 0, 0':el==='cOut'?' ถ้าอยากแยก WCS ออกมา ให้ใส่ตำแหน่งของ WCS ใหม่ที่วัดจาก robot':''}</div>`:'');const code=stOne(n,Tr,'fbSetCT');$(el).innerHTML=`<div class="res"><b>ค่าที่ต้องตั้ง (CoordSystem := ${n})</b><br><span style="font-family:'IBM Plex Mono',monospace">X ${f1(p.X)} · Y ${f1(p.Y)} · Z ${f1(p.Z)} · A ${f1(p.A)} · B ${f1(p.B)} · C ${f1(p.C)}</span>${extra?'<div class="small" style="margin-top:4px">'+extra+'</div>':''}</div><pre class="code">${code}</pre><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sm pri" data-apply>${n==='MCS'?'นำไปใช้ (robot อยู่ที่เดิม WCS ย้าย)':'นำไปใช้กับภาพ 3D'}</button><button class="sm" data-cp>คัดลอกโค้ด</button></div>`;
- $(el).querySelector('[data-apply]').onclick=()=>{if(n==='MCS'){setMCS(Tr,'wcs');S.sel='WCS'}else{S.F[n]=Tr;S.sel=n}buildLegend();refreshAll();calcAll()};$(el).querySelector('[data-cp]').onclick=e=>copyText(code,e.target)}
+ $(el).querySelector('[data-apply]').onclick=()=>{if(n==='MCS'){setMCS(Tr,'wcs');S.sel='WCS'}else if(n==='PCS_1'&&isConv()){CV.origin=Tr;convApply();S.sel=n}else{S.F[n]=Tr;S.sel=n}buildLegend();refreshAll();calcAll()};$(el).querySelector('[data-cp]').onclick=e=>copyText(code,e.target)}
 function badBlock(el,msg){$(el).innerHTML=`<div class="res bad">${msg}</div>`}
 function calcAll(){{const Pm=getV('aPm'),Pw=getV('aPw'),r=getV('aRot');const R=mt(fromPose({X:0,Y:0,Z:0,A:r[0],B:r[1],C:r[2]}).R);const t=vsub(Pw,mv(R,Pm));
   outBlock('aOut',T(R,t),'MCS',FBCONV==='std'?`สูตร: t = P<sub>WCS</sub> − R·P<sub>MCS</sub>`:`แบบเดิม (เลื่อนก่อนหมุน): ไม่ตรงกับผล simulation`)}
@@ -689,13 +745,18 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 /* ---------- init ---------- */
 $('robotSel').innerHTML=Object.keys(ROB).map(k=>`<option value="${k}">${ROB[k].name}</option>`).join('');
 $('robotSel').onchange=e=>{loadRobot(e.target.value);buildCalc()};
+$('sceneSel').onchange=e=>{S.scene=e.target.value;loadRobot(S.rob);buildCalc()};
+$('beltBtn').onclick=()=>{CV.run=!CV.run;updBeltBtn()};
+$('beltV').oninput=e=>{CV.v=+e.target.value;$('beltVo').textContent=e.target.value};
+$('chkLock').onchange=e=>{if(e.target.checked){if(!CV.executed){warn('กด Execute (แท็บ 3 กล่อง PCS_1) ก่อน เพื่อให้มี PCS_1 ให้ตาม');e.target.checked=false;return}stopDemo();CV.lock=true;CV.lockL=inFrame('PCS_1',tcpW())}else CV.lock=false;refreshAll()};
 $('convSel').onchange=e=>{CONV=e.target.value;refreshAll();calcAll()};
 $('fbConv').onchange=e=>{FBCONV=e.target.value;buildFrames();refreshAll();calcAll()};
 function refreshAll(){updRO();updJogVals();updFrames();if($('pane-points').classList.contains('on'))updPoints()}
 let lastT=null,roTick=0;
 function loop(t){try{const dt=lastT==null?0:Math.min(0.05,(t-lastT)/1000);lastT=t;
+ convStep(dt);
  if(hold&&t-hold.t0>380){const R=ROB[S.rob];let v=+$('spd').value;if(S.jf==='ACS'&&R.joints[hold.i][1]==='r')v=v*0.5;if(!jogDelta(S.jf,hold.i,hold.sg*v*dt)){hold.b.classList.remove('held');hold=null}}
- focusStep(dt);if(S.demo)demoStep(dt);if((roTick+=dt)>0.1&&(S.demo||hold)){roTick=0;refreshAll()}draw()}catch(err){$('warn').textContent='Error: '+err.message}requestAnimationFrame(loop)}
+ focusStep(dt);if(S.demo)demoStep(dt);convAfterJog();if((roTick+=dt)>0.1&&(S.demo||hold||(isConv()&&(CV.run||CV.lock)))){roTick=0;refreshAll()}draw()}catch(err){$('warn').textContent='Error: '+err.message}requestAnimationFrame(loop)}
 buildLegend();buildLearn();loadRobot('art6');buildCalc();buildPoints();
 const h0=location.hash.slice(1);showTab(TABS.includes(h0)?h0:'learn');
 requestAnimationFrame(loop);
